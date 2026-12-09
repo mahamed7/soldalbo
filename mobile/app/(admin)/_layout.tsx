@@ -1,0 +1,17 @@
+import { Redirect, Stack } from 'expo-router';
+import { useAuth } from '../../src/hooks/useAuth';
+import { LoadingScreen } from '../../src/components/LoadingScreen';
+import { colors } from '../../src/theme';
+
+// Guard: restaurant admins only. Customers are sent to their own portal.
+export default function AdminLayout() {
+  const { status, user } = useAuth();
+  if (status === 'loading') return <LoadingScreen />;
+  if (status !== 'signedIn' || !user) return <Redirect href="/admin-login" />;
+  if (user.role !== 'admin') return <Redirect href="/home" />;
+  return (
+    <Stack
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
+    />
+  );
+}

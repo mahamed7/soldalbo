@@ -1,0 +1,164 @@
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
+const env = require('../config/env');
+const ApiError = require('../utils/ApiError');
+const { normalizePhone, looksLikeEmail } = require('../utils/phone');
+const { ROLES } = require('../constants');
+const { User, Restaurant, PasswordReset } = require('../models');
+const tokens = require('./token.service');
+const { getNotifier } = require('./notify/Notifier');
+
+const BCRYPT_COST = env.isTest ? 4 : 12;
+const RESET_CODE_MINUTES = 10;
+const RESET_MAX_ATTEMPTS = 5;
+
+// Compared against when no user matches, so a missing account takes as long as a wrong password.
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password-0', BCRYPT_COST);
+
+const hashPassword = (plain) => bcrypt.hash(plain, BCRYPT_COST);
+
+function identifierQuery(identifier) {
+  if (looksLikeEmail(identifier)) return { email: identifier.trim().toLowerCase() };
+  const phone = normalizePhone(identifier);
+  return phone ? { phone } : null;
+}
+
+async function findByIdentifier(identifier, withPassword = false) {
+  const query = identifierQuery(identifier);
+  if (!query) return null;
+  const q = User.findOne(query);
+  return withPassword ? q.select('+passwordHash') : q;
+}
+
+async function register({ name, phone, email, password }, userAgent) {
+  const taken = await User.findOne({ $or: [{ phone }, ...(email ? [{ email }] : [])] }).lean();
+  if (taken) {
+    const details = [];
+    if (taken.phone === phone)
+      details.push({ path: 'phone', message: 'Phone is already registered' });
+    if (email && taken.email === email)
+      details.push({ path: 'email', message: 'Email is already registered' });
+    throw ApiError.conflict('An account with these details already exists', details);
+  }
+  const user = await User.create({
+    name,
+    phone,
+    email,
+    passwordHash: await hashPassword(password),
+    role: ROLES.CUSTOMER,
+    lastLoginAt: new Date(),
+  });
+  const pair = await tokens.issueTokenPair(user, userAgent);
+  return { user, ...pair };
+}
+
+/** portal: 'customer' for /auth/login, 'admin' for /auth/admin/login. Wrong portal = invalid credentials. */
+async function login({ identifier, password }, portal, userAgent) {
+  const user = await findByIdentifier(identifier, true);
+  const hash = user ? user.passwordHash : DUMMY_HASH;
+  const matches = await bcrypt.compare(password, hash);
+  if (!user || !matches || !user.isActive || user.role !== portal) {
+    throw ApiError.invalidCredentials();
+  }
+
+  let restaurant;
+  if (portal === ROLES.ADMIN) {
+    restaurant = await Restaurant.findById(user.restaurant);
+    if (!restaurant) throw ApiError.invalidCredentials();
+  }
+
+  user.lastLoginAt = new Date();
+  await user.save();
+  const pair = await tokens.issueTokenPair(user, userAgent);
+  return { user, restaurant, ...pair };
+}
+
+async function me(user) {
+  if (user.role !== ROLES.ADMIN) return { user };
+  const restaurant = await Restaurant.findById(user.restaurant);
+  return { user, restaurant };
+}
+
+async function logout(user, refreshToken) {
+  await tokens.revoke(refreshToken, user._id);
+}
+
+const hashCode = (userId, code) =>
+  crypto.createHmac('sha256', env.JWT_ACCESS_SECRET).update(`${userId}:${code}`).digest('hex');
+
+/** Always resolves the same way, whether or not the account exists (S-9). */
+async function forgotPassword({ identifier }) {
+  const user = await findByIdentifier(identifier);
+  if (!user || !user.isActive) return;
+
+  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  await PasswordReset.updateMany({ user: user._id, usedAt: null }, { usedAt: new Date() });
+  await PasswordReset.create({
+    user: user._id,
+    codeHash: hashCode(user.id, code),
+    expiresAt: new Date(Date.now() + RESET_CODE_MINUTES * 60 * 1000),
+  });
+
+  await getNotifier().send({
+    to: { phone: user.phone, email: user.email },
+    template: 'password_reset_code',
+    data: { name: user.name, code, minutes: RESET_CODE_MINUTES },
+  });
+}
+
+async function resetPassword({ identifier, code, newPassword }) {
+  const invalid = () =>
+    ApiError.badRequest('The code is wrong or has expired', [
+      { path: 'code', message: 'The code is wrong or has expired' },
+    ]);
+
+  const user = await findByIdentifier(identifier);
+  if (!user || !user.isActive) throw invalid();
+
+  const reset = await PasswordReset.findOne({
+    user: user._id,
+    usedAt: null,
+    expiresAt: { $gt: new Date() },
+  }).sort({ createdAt: -1 });
+  if (!reset || reset.attempts >= RESET_MAX_ATTEMPTS) throw invalid();
+
+  const expected = Buffer.from(reset.codeHash, 'hex');
+  const actual = Buffer.from(hashCode(user.id, code), 'hex');
+  if (!crypto.timingSafeEqual(expected, actual)) {
+    reset.attempts += 1;
+    if (reset.attempts >= RESET_MAX_ATTEMPTS) reset.usedAt = new Date();
+    await reset.save();
+    throw invalid();
+  }
+
+  reset.usedAt = new Date();
+  await reset.save();
+  await User.updateOne({ _id: user._id }, { passwordHash: await hashPassword(newPassword) });
+  await tokens.revokeAllForUser(user._id);
+}
+
+/** Used by PATCH /me/password and PATCH /admin/profile/password (Subagent 2 wires the routes). */
+async function changePassword(userId, { currentPassword, newPassword }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user) throw ApiError.notFound();
+  const matches = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!matches) {
+    throw ApiError.badRequest('Current password is wrong', [
+      { path: 'currentPassword', message: 'Current password is wrong' },
+    ]);
+  }
+  user.passwordHash = await hashPassword(newPassword);
+  await user.save();
+}
+
+module.exports = {
+  hashPassword,
+  register,
+  login,
+  me,
+  logout,
+  forgotPassword,
+  resetPassword,
+  changePassword,
+  RESET_CODE_MINUTES,
+};

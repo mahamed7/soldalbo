@@ -1,0 +1,92 @@
+// Catalog hooks (API_DOCUMENTATION §3): screen → hook → catalogApi → client.
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { catalogApi, type RestaurantFilters } from '../../api/catalog';
+import { customerKeys } from './keys';
+
+const PAGE_SIZE = 20;
+// Catalog data changes rarely; open/closed flags come with each fetch.
+const CATALOG_STALE = 60_000;
+
+export function useCuisines() {
+  return useQuery({
+    queryKey: customerKeys.cuisines(),
+    queryFn: catalogApi.cuisines,
+    staleTime: 24 * 60 * 60 * 1000,
+  });
+}
+
+/** Paged restaurant list with filters. `fetchNextPage` loads the next 20. */
+export function useRestaurants(filters: RestaurantFilters, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: customerKeys.restaurants(filters),
+    queryFn: ({ pageParam }) => catalogApi.restaurants(filters, pageParam, PAGE_SIZE),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.meta && last.meta.page < last.meta.totalPages ? last.meta.page + 1 : undefined,
+    staleTime: CATALOG_STALE,
+    enabled,
+  });
+}
+
+export function useFeaturedRestaurants() {
+  return useQuery({
+    queryKey: customerKeys.featured(),
+    queryFn: () => catalogApi.featured(10),
+    staleTime: CATALOG_STALE,
+  });
+}
+
+export function useRestaurant(id: string | undefined) {
+  return useQuery({
+    queryKey: customerKeys.restaurant(id ?? ''),
+    queryFn: () => catalogApi.restaurant(id!),
+    enabled: Boolean(id),
+    staleTime: 30_000,
+  });
+}
+
+export function useRestaurantMenu(id: string | undefined) {
+  return useQuery({
+    queryKey: customerKeys.menu(id ?? ''),
+    queryFn: () => catalogApi.menu(id!),
+    enabled: Boolean(id),
+    staleTime: 30_000,
+  });
+}
+
+export function usePopularItems() {
+  return useQuery({
+    queryKey: customerKeys.popular(),
+    queryFn: () => catalogApi.popular(10),
+    staleTime: CATALOG_STALE,
+  });
+}
+
+export function useOfferItems() {
+  return useQuery({
+    queryKey: customerKeys.offers(),
+    queryFn: () => catalogApi.offers(10),
+    staleTime: CATALOG_STALE,
+  });
+}
+
+export function useMenuItem(id: string | undefined) {
+  return useQuery({
+    queryKey: customerKeys.menuItem(id ?? ''),
+    queryFn: () => catalogApi.menuItem(id!),
+    enabled: Boolean(id),
+    staleTime: 30_000,
+  });
+}
+
+/** Runs only for 2+ characters (server rule). Pass an already-debounced string. */
+export function useSearch(q: string) {
+  const term = q.trim();
+  return useQuery({
+    queryKey: customerKeys.search(term.toLowerCase()),
+    queryFn: () => catalogApi.search(term, 20),
+    enabled: term.length >= 2,
+    staleTime: CATALOG_STALE,
+    placeholderData: (previous) => previous,
+  });
+}

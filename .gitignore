@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+
+# environment and secrets (never commit)
+.env
+.env.*
+!.env.example
+
+# server runtime files
+server/uploads/
+server/tests/.uploads/
+*.log
+
+# Expo / React Native
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+*.apk
+*.aab
+
+# test coverage
+coverage/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+~$*
