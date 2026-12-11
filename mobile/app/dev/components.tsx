@@ -2,7 +2,7 @@
 // Open it in a dev build with the deep link sodalbo:///dev/components (Expo Go: exp://<LAN-IP>:8081/--/dev/components).
 // Production builds redirect to "/".
 import { useState, type ReactNode } from 'react';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   AppHeader,
@@ -78,11 +78,18 @@ function ComponentGallery() {
   const [password, setPassword] = useState('sodalbo2026');
   const [phone, setPhone] = useState('63 400 0001');
   const [note, setNote] = useState('Extra banana, please');
-  const [code, setCode] = useState('4821');
+  const [code, setCode] = useState('482156');
+  const [badEmail, setBadEmail] = useState('amina@');
+  const [badPhone, setBadPhone] = useState('12');
+  const [errorCode, setErrorCode] = useState('123456');
   const [cuisine, setCuisine] = useState('All');
   const [qty, setQty] = useState(2);
   const [cartQty, setCartQty] = useState(1);
+  const [maxQty, setMaxQty] = useState(50);
+  const [orderChip, setOrderChip] = useState<'pending' | 'accepted' | null>('pending');
+  const [openNow, setOpenNow] = useState(false);
   const [fulfillment, setFulfillment] = useState<'pickup' | 'delivery'>('delivery');
+  const [limitedFulfillment, setLimitedFulfillment] = useState<'pickup' | 'delivery'>('pickup');
   const [method, setMethod] = useState<PaymentMethod>('zaad');
   const [accepting, setAccepting] = useState(true);
   const [dialog, setDialog] = useState<'none' | 'primary' | 'danger'>('none');
@@ -94,7 +101,7 @@ function ComponentGallery() {
     setTimeout(() => {
       setDialogBusy(false);
       setDialog('none');
-      toast.success(dialog === 'danger' ? 'Order rejected' : 'Payment confirmed');
+      toast.success('Dialog action completed (demo)');
     }, 1200);
   };
 
@@ -114,32 +121,32 @@ function ComponentGallery() {
             <Label>{variant}</Label>
             <Button title={`${variant} (lg)`} variant={variant} onPress={() => toast.show(`${variant} pressed`)} />
             <View style={styles.row}>
-              <Button title="md" size="md" variant={variant} onPress={() => {}} />
-              <Button title="sm" size="sm" variant={variant} onPress={() => {}} />
+              <Button title="md" size="md" variant={variant} onPress={() => toast.show(`${variant} medium button example`)} />
+              <Button title="sm" size="sm" variant={variant} onPress={() => toast.show(`${variant} small button example`)} />
               <Button title="Disabled" size="md" variant={variant} disabled onPress={() => {}} />
               <Button title="Loading" size="md" variant={variant} loading onPress={() => {}} />
             </View>
           </View>
         ))}
         <Label>with icon</Label>
-        <Button title="Call restaurant" leftIcon="call-outline" variant="outline" onPress={() => {}} />
+        <Button title="Call action example" leftIcon="call-outline" variant="outline" onPress={() => toast.show('Call action example')} />
         <Label>inverse (dark backgrounds)</Label>
         <View style={styles.dark}>
-          <Button title="Create account" variant="outline" inverse onPress={() => {}} />
-          <Button title="Back to customer app" variant="ghost" inverse leftIcon="arrow-back" onPress={() => {}} />
+          <Button title="Create account" variant="outline" inverse onPress={() => router.push('/register')} />
+          <Button title="Back to customer app" variant="ghost" inverse leftIcon="arrow-back" onPress={() => router.replace('/welcome')} />
         </View>
       </Section>
 
       <Section title="Links & icon buttons">
         <View style={styles.row}>
-          <TextLink label="Forgot password?" onPress={() => {}} />
-          <TextLink label="Muted link" muted onPress={() => {}} />
+          <TextLink label="Forgot password?" onPress={() => router.push('/forgot-password')} />
+          <TextLink label="Muted link" muted onPress={() => toast.show('Muted link example')} />
           <TextLink label="Disabled" disabled onPress={() => {}} />
         </View>
         <View style={styles.row}>
-          <IconButton icon="refresh-outline" accessibilityLabel="Refresh" onPress={() => {}} />
-          <IconButton icon="call-outline" accessibilityLabel="Call" color={colors.success} background={colors.successSoft} onPress={() => {}} />
-          <IconButton icon="copy-outline" accessibilityLabel="Copy" background={colors.background} onPress={() => {}} />
+          <IconButton icon="refresh-outline" accessibilityLabel="Refresh example" onPress={() => toast.show('Refresh action example')} />
+          <IconButton icon="call-outline" accessibilityLabel="Call example" color={colors.success} background={colors.successSoft} onPress={() => toast.show('Call action example')} />
+          <IconButton icon="copy-outline" accessibilityLabel="Copy example" background={colors.background} onPress={() => toast.show('Copy action example')} />
           <IconButton icon="trash-outline" accessibilityLabel="Delete" color={colors.error} disabled onPress={() => {}} />
         </View>
       </Section>
@@ -147,24 +154,24 @@ function ComponentGallery() {
       <Section title="Text fields">
         <TextField label="Full name" value={text} onChangeText={setText} helperText="As it should appear on your orders" />
         <TextField label="Empty with placeholder" placeholder="e.g. Sheikh Osman" />
-        <TextField label="With error" value="amina@" error="Enter a valid email" />
+        <TextField label="With error" value={badEmail} onChangeText={setBadEmail} error="Enter a valid email" />
         <TextField label="Disabled" value="Barwaaqo Kitchen" disabled />
         <PasswordField value={password} onChangeText={setPassword} />
         <PasswordStrengthHint password={password} />
         <PhoneField value={phone} onChangeText={setPhone} />
-        <PhoneField label="Phone (error)" value="12" error="Enter a valid Somaliland phone number" />
+        <PhoneField label="Phone (error)" value={badPhone} onChangeText={setBadPhone} error="Enter a valid Somaliland phone number" />
         <TextArea label="Special instructions (optional)" value={note} onChangeText={setNote} maxLength={200} placeholder="e.g. No onions" />
         <CodeInput label="6-digit code" value={code} onChangeText={setCode} />
-        <CodeInput label="Code (error)" value="123456" onChangeText={() => {}} error="The code is wrong or has expired" />
+        <CodeInput label="Code (error)" value={errorCode} onChangeText={setErrorCode} error="The code is wrong or has expired" />
       </Section>
 
       <Section title="Search bar">
         <SearchBar value={search} onChangeText={setSearch} />
-        <SearchBar onPress={() => toast.show('Opens Explore')} />
+        <SearchBar onPress={() => router.push('/(customer)/(tabs)/explore')} />
       </Section>
 
       <Section title="Cards & section header">
-        <SectionHeader title="Featured restaurants" onAction={() => {}} />
+        <SectionHeader title="Featured restaurants" onAction={() => router.push('/(customer)/(tabs)/explore')} />
         <SectionHeader title="No action" />
         <Card><Text style={styles.body}>Elevated card</Text></Card>
         <Card variant="outlined"><Text style={styles.body}>Outlined card</Text></Card>
@@ -213,9 +220,9 @@ function ComponentGallery() {
           ))}
         </ScrollView>
         <View style={styles.wrap}>
-          <Chip label="Pending" count={2} selected onPress={() => {}} />
-          <Chip label="Accepted" count={1} onPress={() => {}} />
-          <Chip label="Open now" icon="time-outline" onPress={() => {}} />
+          <Chip label="Pending" count={2} selected={orderChip === 'pending'} onPress={() => setOrderChip('pending')} />
+          <Chip label="Accepted" count={1} selected={orderChip === 'accepted'} onPress={() => setOrderChip('accepted')} />
+          <Chip label="Open now" icon="time-outline" selected={openNow} onPress={() => setOpenNow((value) => !value)} />
           <Chip label="Disabled" disabled onPress={() => {}} />
         </View>
       </Section>
@@ -232,7 +239,7 @@ function ComponentGallery() {
         />
         <Label>at max / disabled</Label>
         <View style={styles.row}>
-          <QuantityStepper value={50} onChange={() => {}} testID="max-stepper" />
+          <QuantityStepper value={maxQty} onChange={setMaxQty} testID="max-stepper" />
           <QuantityStepper value={3} onChange={() => {}} disabled testID="disabled-stepper" />
         </View>
       </Section>
@@ -248,8 +255,8 @@ function ComponentGallery() {
           ]}
         />
         <SegmentedControl
-          value="pickup"
-          onChange={() => {}}
+          value={limitedFulfillment}
+          onChange={setLimitedFulfillment}
           options={[
             { value: 'pickup', label: 'Pickup', icon: 'storefront-outline' },
             { value: 'delivery', label: 'Delivery', icon: 'bicycle-outline', disabled: true, hint: 'Not offered' },
@@ -289,9 +296,9 @@ function ComponentGallery() {
         <SwitchRow title="Accepting orders" subtitle="Customers can place new orders" icon="storefront-outline" value={accepting} onValueChange={setAccepting} />
         <SwitchRow title="Disabled switch" value={false} onValueChange={() => {}} disabled />
         <Divider />
-        <ListItem title="Edit profile" icon="person-outline" onPress={() => {}} />
-        <ListItem title="Saved addresses" subtitle="Home · Sheikh Osman" icon="location-outline" onPress={() => {}} />
-        <ListItem title="Payments" icon="wallet-outline" right={<Badge label="2" color="white" soft="error" dot={false} />} onPress={() => {}} />
+        <ListItem title="Edit profile" icon="person-outline" onPress={() => toast.show('Edit profile example')} />
+        <ListItem title="Saved addresses" subtitle="Home · Sheikh Osman" icon="location-outline" onPress={() => toast.show('Saved addresses example')} />
+        <ListItem title="Payments" icon="wallet-outline" right={<Badge label="2" color="white" soft="error" dot={false} />} onPress={() => toast.show('Payments example')} />
         <ListItem title="Static row" subtitle="No onPress, no chevron" />
         <ListItem title="Log out" icon="log-out-outline" destructive onPress={() => setDialog('danger')} />
       </Section>
@@ -331,7 +338,7 @@ function ComponentGallery() {
         <Toast message="Item added to cart" />
         <Toast message="Password reset. Log in with your new password." variant="success" />
         <Toast message="Could not save. Try again." variant="error" />
-        <Toast message="Item removed" action={{ label: 'Undo', onPress: () => {} }} />
+        <Toast message="Item removed" action={{ label: 'Undo', onPress: () => toast.show('Undo action example') }} />
         <View style={styles.row}>
           <Button title="Show" size="sm" variant="outline" onPress={() => toast.show('Item added to cart')} />
           <Button title="Success" size="sm" variant="outline" onPress={() => toast.success('Saved')} />
@@ -346,18 +353,18 @@ function ComponentGallery() {
         </View>
         <ConfirmDialog
           visible={dialog === 'primary'}
-          title="Confirm $12.50 received?"
-          message="Only confirm if reference 7XK2M9QP4 for $12.50 is in your ZAAD merchant account. The customer is told the order is paid."
-          confirmLabel="Yes, confirm"
+          title="Confirm this example action?"
+          message="This development preview demonstrates the dialog layout. It does not confirm a real payment."
+          confirmLabel="Confirm example"
           loading={dialogBusy}
           onConfirm={confirmDialog}
           onCancel={() => setDialog('none')}
         />
         <ConfirmDialog
           visible={dialog === 'danger'}
-          title="Reject this order?"
-          message="The customer will see the reason you give."
-          confirmLabel="Reject order"
+          title="Confirm this danger example?"
+          message="This development preview demonstrates a reason field and danger action."
+          confirmLabel="Confirm example"
           tone="danger"
           loading={dialogBusy}
           confirmDisabled={reason.trim().length < 3}
@@ -369,9 +376,9 @@ function ComponentGallery() {
       </Section>
 
       <Section title="Empty, error, loading">
-        <Card><EmptyState title="Your cart is empty" message="Add a meal from a restaurant to get started." icon="cart-outline" actionLabel="Browse restaurants" onAction={() => {}} /></Card>
+        <Card><EmptyState title="Your cart is empty" message="Add a meal from a restaurant to get started." icon="cart-outline" actionLabel="Browse restaurants" onAction={() => router.push('/(customer)/(tabs)/explore')} /></Card>
         <Card><ErrorState onRetry={() => toast.show('Retrying…')} /></Card>
-        <Card><ErrorState error={{ code: 'NETWORK_ERROR' }} message="No connection. Check your internet and try again." onRetry={() => {}} retrying /></Card>
+        <Card><ErrorState error={{ code: 'NETWORK_ERROR' }} message="No connection. Check your internet and try again." onRetry={() => toast.show('Retry action example')} retrying /></Card>
         <Label>LoadingState list</Label>
         <LoadingState variant="list" count={2} />
         <Label>LoadingState card</Label>

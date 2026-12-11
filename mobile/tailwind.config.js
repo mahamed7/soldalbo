@@ -2,6 +2,9 @@
 // so a screen styled with className looks the same as one styled with the theme objects.
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  // The app is configured for a fixed light interface. Class mode permits Expo's
+  // web appearance bridge to apply that scheme without NativeWind's media-mode error.
+  darkMode: 'class',
   content: ['./app/**/*.{js,jsx,ts,tsx}', './src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {
