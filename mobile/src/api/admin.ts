@@ -1,6 +1,7 @@
 // Admin portal API (API_DOCUMENTATION §6.1, §6.4–§6.8). Owner: Subagent 4 (admin-screens).
 // Orders and payments live in adminOrders.ts / adminPayments.ts (Main Agent).
 // Every route is scoped by the admin's token: never send a restaurant id.
+import { Platform } from 'react-native';
 import type { ApiMeta, MenuItem, Order, Restaurant, RestaurantSummary, User } from '../types/api';
 import { api } from './client';
 
@@ -160,10 +161,16 @@ export const adminApi = {
    * The explicit multipart Content-Type stops axios from JSON-encoding the FormData (the client's
    * default is application/json); React Native adds the boundary itself.
    */
-  uploadImage: (file: UploadFile, onProgress?: (fraction: number) => void) => {
+  uploadImage: async (file: UploadFile, onProgress?: (fraction: number) => void) => {
     const form = new FormData();
-    // React Native's FormData takes { uri, name, type } for files.
-    form.append('image', file as unknown as Blob);
+    if (Platform.OS === 'web') {
+      // Browsers need the file's bytes: an object would be sent as the text "[object Object]".
+      const blob = await (await fetch(file.uri)).blob();
+      form.append('image', blob, file.name);
+    } else {
+      // React Native's FormData takes { uri, name, type } for files.
+      form.append('image', file as unknown as Blob);
+    }
     return api
       .post<{ url: string }>('/admin/uploads', form, {
         headers: { 'Content-Type': 'multipart/form-data' },
