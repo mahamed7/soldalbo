@@ -8,12 +8,19 @@
 // error, so a double tap or a retry never creates two orders. Error codes RESTAURANT_CLOSED,
 // ITEM_UNAVAILABLE (marks cart lines), MIN_ORDER_NOT_MET, FULFILLMENT_NOT_AVAILABLE and
 // PAYMENT_METHOD_NOT_AVAILABLE get their own messages.
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppError } from '../../src/api/client';
 import { MAX_ADDRESSES } from '../../src/api/profile';
 import { newIdempotencyKey, type PlaceOrderBody } from '../../src/api/orders';
+import {
+  clearPendingOrderAttempt,
+  loadPendingOrderAttempt,
+  orderCartFingerprint,
+  savePendingOrderAttempt,
+  type PendingOrderAttempt,
+} from '../../src/api/pendingOrderStore';
 import {
   AppHeader,
   Banner,
@@ -117,10 +124,38 @@ export default function Checkout() {
   const [methodError, setMethodError] = useState<string>();
   const [showItems, setShowItems] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [pendingAttempt, setPendingAttempt] = useState<PendingOrderAttempt | null>(null);
+  const [attemptStorageReady, setAttemptStorageReady] = useState(false);
+  const [attemptStorageError, setAttemptStorageError] = useState(false);
+  const [recoveryRetry, setRecoveryRetry] = useState(0);
 
-  // One key per checkout attempt; kept across retries after a network error.
-  const idempotencyKey = useRef<string | null>(null);
   const placing = useRef(false);
+
+  // A lost response can leave the server with a saved order. Keep its exact request and key so a
+  // restarted app can safely ask the server for that same order instead of creating another one.
+  useEffect(() => {
+    if (!user?.id) {
+      void Promise.resolve().then(() => setAttemptStorageReady(true));
+      return;
+    }
+    let active = true;
+    loadPendingOrderAttempt(user.id)
+      .then((attempt) => {
+        if (active) setPendingAttempt(attempt);
+      })
+      .catch(() => {
+        if (active) {
+          setAttemptStorageError(true);
+          setProblem({ title: 'Checkout recovery unavailable', message: 'We could not check for an earlier order attempt. Retry the check before placing an order.' });
+        }
+      })
+      .finally(() => {
+        if (active) setAttemptStorageReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, recoveryRetry]);
 
   // Sensible defaults once the restaurant and addresses are known.
   const fulfillment = useMemo(() => {
@@ -229,20 +264,20 @@ export default function Checkout() {
 
   const handleError = (err: unknown) => {
     if (!(err instanceof AppError)) {
-      idempotencyKey.current = null;
-      setProblem({ message: 'Something went wrong. Please try again.' });
+      setProblem({ title: "We couldn't confirm your order", message: 'Your attempt is saved. Retry it to check whether the restaurant received it.' });
       return;
     }
-    if (isNetworkError(err)) {
+    if (isNetworkError(err) || err.status >= 500) {
       // Keep the key: if the order did reach the server, the retry returns that same order.
       setProblem({
         title: "We couldn't confirm your order",
-        message: `${err.message} Tap Place order again — it won't create a second order.`,
+        message: `${err.message} Retry this same order to check; it won't create a second one.`,
       });
       return;
     }
     // The server answered: this attempt is over, the next tap is a new attempt.
-    idempotencyKey.current = null;
+    if (user?.id) void clearPendingOrderAttempt(user.id).catch(() => undefined);
+    setPendingAttempt(null);
     const details = (err.details ?? []) as ErrorDetail[];
     switch (err.code) {
       case 'RESTAURANT_CLOSED':
@@ -311,30 +346,61 @@ export default function Checkout() {
   };
 
   const onPlace = async () => {
-    if (placing.current || placeOrder.isPending) return;
+    if (placing.current || placeOrder.isPending || !attemptStorageReady || attemptStorageError) return;
     setProblem(null);
-    if (!validate() || !fulfillment || !method || !cart.restaurant) return;
+    let body: PlaceOrderBody;
+    let attempt: PendingOrderAttempt;
+    if (pendingAttempt) {
+      // Reuse the original payload as well as the key: the order may already exist on the server.
+      body = pendingAttempt.body;
+      attempt = pendingAttempt;
+    } else {
+      if (!validate() || !fulfillment || !method || !cart.restaurant || !user?.id) return;
+      body = {
+        restaurantId: cart.restaurant.id,
+        items: cart.lines.map((l) => ({
+          menuItemId: l.menuItemId,
+          quantity: l.quantity,
+          ...(l.specialInstructions ? { specialInstructions: l.specialInstructions } : {}),
+        })),
+        fulfillmentType: fulfillment,
+        ...(delivery && selectedAddress ? { deliveryAddress: toOrderAddress(selectedAddress) } : {}),
+        contact: { name: name.trim(), phone: normalizePhone(phone)! },
+        paymentMethod: method,
+        ...(cart.note.trim() ? { customerNote: cart.note.trim() } : {}),
+      };
+      attempt = {
+        userId: user.id,
+        idempotencyKey: newIdempotencyKey(),
+        body,
+        cartFingerprint: orderCartFingerprint(body),
+        createdAt: Date.now(),
+      };
+      try {
+        await savePendingOrderAttempt(attempt);
+      } catch {
+        setProblem({ title: 'Could not safely start checkout', message: 'Your device could not save the retry information. Check your storage and try again.' });
+        return;
+      }
+      setPendingAttempt(attempt);
+    }
 
-    const body: PlaceOrderBody = {
-      restaurantId: cart.restaurant.id,
-      items: cart.lines.map((l) => ({
-        menuItemId: l.menuItemId,
-        quantity: l.quantity,
-        ...(l.specialInstructions ? { specialInstructions: l.specialInstructions } : {}),
-      })),
-      fulfillmentType: fulfillment,
-      ...(delivery && selectedAddress ? { deliveryAddress: toOrderAddress(selectedAddress) } : {}),
-      contact: { name: name.trim(), phone: normalizePhone(phone)! },
-      paymentMethod: method,
-      ...(cart.note.trim() ? { customerNote: cart.note.trim() } : {}),
-    };
-
-    idempotencyKey.current ??= newIdempotencyKey();
     placing.current = true;
     try {
-      const order = await placeOrder.mutateAsync({ body, idempotencyKey: idempotencyKey.current });
-      idempotencyKey.current = null;
-      cart.clearCart();
+      const order = await placeOrder.mutateAsync({ body, idempotencyKey: attempt.idempotencyKey });
+      if (user?.id) await clearPendingOrderAttempt(user.id).catch(() => undefined);
+      setPendingAttempt(null);
+      const currentFingerprint = cart.restaurant
+        ? orderCartFingerprint({
+            restaurantId: cart.restaurant.id,
+            items: cart.lines.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity, specialInstructions: l.specialInstructions || undefined })),
+            fulfillmentType: 'pickup',
+            contact: { name: '', phone: '' },
+            paymentMethod: 'cash',
+            ...(cart.note.trim() ? { customerNote: cart.note.trim() } : {}),
+          })
+        : '';
+      if (currentFingerprint === attempt.cartFingerprint) cart.clearCart();
       // Back from the confirmation goes home, not to the (now empty) cart.
       if (router.canDismiss()) router.dismissAll();
       router.push(`/(customer)/order/confirmation/${order.id}`);
@@ -347,10 +413,10 @@ export default function Checkout() {
 
   const footer = (
     <Button
-      title={`Place order · ${formatMoney(totalCents)}`}
+      title={pendingAttempt ? 'Retry previous order safely' : `Place order · ${formatMoney(totalCents)}`}
       onPress={() => void onPlace()}
       loading={placeOrder.isPending}
-      disabled={blocked}
+      disabled={!attemptStorageReady || attemptStorageError || (!pendingAttempt && blocked)}
       testID="checkout-place"
     />
   );
@@ -358,6 +424,25 @@ export default function Checkout() {
   return (
     <Screen scroll header={<AppHeader title="Checkout" />} footer={footer} contentContainerStyle={styles.content}>
       <OfflineBanner error={restaurantQuery.error ?? addressesQuery.error} />
+      {attemptStorageError ? (
+        <Button
+          title="Retry order recovery check"
+          variant="outline"
+          onPress={() => {
+            setAttemptStorageReady(false);
+            setAttemptStorageError(false);
+            setRecoveryRetry((value) => value + 1);
+          }}
+        />
+      ) : null}
+      {pendingAttempt ? (
+        <Banner
+          tone="warning"
+          title="An earlier order may already have been received"
+          message="Retry the saved order details to safely confirm it. This will not create a duplicate order; your current cart will stay if it has changed."
+          testID="checkout-pending-retry"
+        />
+      ) : null}
       {!restaurant.isOpenNow ? (
         <Banner
           tone="warning"
