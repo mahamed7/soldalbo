@@ -181,7 +181,6 @@ export default function RestaurantScreen() {
     value: restaurant.minOrderCents > 0 ? formatMoney(restaurant.minOrderCents) : 'None',
     label: 'min order',
   });
-  tiles.push({ icon: 'storefront-outline', value: fulfillmentText(restaurant), label: 'options' });
 
   return (
     <Screen edges={['left', 'right']} padded={false} keyboardAvoiding={false}>
@@ -202,6 +201,7 @@ export default function RestaurantScreen() {
         <View>
           <RemoteImage
             uri={restaurant.coverImageUrl}
+            label={[...restaurant.cuisines, restaurant.name].join(' ')}
             dimmed={!open}
             iconSize={40}
             style={styles.cover}
@@ -216,13 +216,14 @@ export default function RestaurantScreen() {
                   {restaurant.name}
                 </Text>
                 <Text style={styles.cuisines}>{cuisineLine(restaurant)}</Text>
+                <Text style={styles.cuisines}>{fulfillmentText(restaurant)}</Text>
               </View>
             </View>
             <View style={styles.statusRow}>
               <Ionicons name="star" size={16} color={colors.warning} />
               <Text style={styles.rating}>{ratingText(restaurant.rating)}</Text>
               <Text style={styles.dot}>·</Text>
-              <Text style={[styles.hours, { color: open ? colors.successText : colors.errorText }]}>{statusLine}</Text>
+              <Text style={[styles.hours, { color: open ? colors.successText : colors.errorText }]}>{open ? statusLine : 'Closed'}</Text>
             </View>
             <View style={styles.tiles}>
               {tiles.map((t) => (
@@ -244,7 +245,7 @@ export default function RestaurantScreen() {
               </View>
             ) : null}
             {restaurant.deliveryEnabled && restaurant.deliveryAreaNote ? (
-              <Banner tone="neutral" icon="bicycle-outline" message={restaurant.deliveryAreaNote} />
+              <Banner tone="neutral" icon="bicycle-outline" message={`Delivers to: ${restaurant.deliveryAreaNote}`} />
             ) : null}
             {!open ? (
               <Banner
@@ -341,7 +342,7 @@ const styles = StyleSheet.create({
   loading: { padding: layout.screenPadding, paddingTop: 0 },
   center: { justifyContent: 'center' },
   back: { position: 'absolute', left: spacing.sm },
-  cover: { width: '100%', aspectRatio: 16 / 9 },
+  cover: { width: '100%', aspectRatio: 2 },
   info: { paddingHorizontal: layout.screenPadding, paddingTop: spacing.md, paddingBottom: spacing.md, gap: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   titleText: { flex: 1 },

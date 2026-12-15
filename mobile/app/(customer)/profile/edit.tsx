@@ -1,7 +1,6 @@
 // C15 Edit profile (UI_UX_GUIDE §7): name, phone, email (optional), Save.
 // A phone/email that belongs to another account comes back as 409 with field details.
 import { useState } from 'react';
-import { router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -14,6 +13,7 @@ import {
   isValidEmail,
   PhoneField,
   phoneSchema,
+  goBackOrHome,
   Screen,
   TextField,
   useToast,
@@ -65,7 +65,7 @@ export default function EditProfile() {
         email: values.email.trim() ? values.email.trim().toLowerCase() : user?.email ? null : undefined,
       });
       toast.success('Profile updated');
-      router.back();
+      goBackOrHome();
     } catch (err) {
       setFormError(applyServerError(err, setError, { fields: FIELDS }));
     }

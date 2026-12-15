@@ -13,9 +13,9 @@
  * | testID   | string      | —       | |
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Order } from '../../types/api';
-import { colors, spacing, typography } from '../../theme';
+import { colors, radius, spacing, typography } from '../../theme';
 import { timeAgo } from '../../utils/formatDate';
 import { Button, Card, PaymentBadge, PriceText, StatusBadge } from '../ui';
 import { isPendingTooLong, itemsSummary } from './orderActions';
@@ -38,13 +38,14 @@ export function AdminOrderCard({ order, onPress, onAccept, onReject, now, testID
   const elapsed = timeAgo(order.createdAt, now);
 
   return (
-    <Card
-      onPress={onPress}
-      highlight={pending ? 'warning' : undefined}
-      accessibilityLabel={`Order ${order.orderNumber} from ${name}, ${elapsed}`}
-      testID={testID}
-      style={styles.card}
-    >
+    <Card highlight={pending ? 'warning' : undefined} padding={0} testID={testID}>
+      <Pressable
+        onPress={onPress}
+        disabled={!onPress}
+        accessibilityRole={onPress ? 'button' : undefined}
+        accessibilityLabel={`Order ${order.orderNumber} from ${name}, ${elapsed}`}
+        style={({ pressed }) => [styles.summary, pressed && styles.pressed]}
+      >
       <View style={styles.row}>
         <Text style={styles.number} numberOfLines={1}>
           {order.orderNumber}
@@ -89,8 +90,14 @@ export function AdminOrderCard({ order, onPress, onAccept, onReject, now, testID
 
       <View style={styles.badges}>
         <StatusBadge status={order.status} />
-        <PaymentBadge status={order.payment?.status ?? order.paymentStatus} method={order.paymentMethod} />
+        <PaymentBadge
+          status={order.payment?.status ?? order.paymentStatus}
+          method={order.paymentMethod}
+          fulfillmentType={order.fulfillmentType}
+          orderClosed={order.status === 'rejected' || order.status === 'cancelled'}
+        />
       </View>
+      </Pressable>
 
       {pending && (onAccept || onReject) ? (
         <View style={styles.actions}>
@@ -122,7 +129,8 @@ export function AdminOrderCard({ order, onPress, onAccept, onReject, now, testID
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm },
+  summary: { padding: spacing.md, gap: spacing.sm, borderRadius: radius.lg },
+  pressed: { opacity: 0.85 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
   number: { ...typography.h3, color: colors.charcoal, flexShrink: 1 },
   time: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
@@ -133,6 +141,6 @@ const styles = StyleSheet.create({
   fulfilment: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs, flexShrink: 1 },
   meta: { ...typography.caption, color: colors.textSecondary, flexShrink: 1 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  actions: { flexDirection: 'row', gap: spacing.sm },
+  actions: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   action: { flex: 1 },
 });

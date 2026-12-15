@@ -7,6 +7,7 @@ import { adminRoutes, groupMenu, MenuItemRow, type Availability } from '../../..
 import {
   AppHeader,
   Button,
+  Card,
   Chip,
   Divider,
   EmptyState,
@@ -41,6 +42,11 @@ export default function MenuScreen() {
   const sections = useMemo(
     () => groupMenu(items.data ?? [], cats, { categoryId, search, availability }),
     [items.data, cats, categoryId, search, availability],
+  );
+  // One list entry per category so each group renders as a single rounded card.
+  const groups = useMemo(
+    () => sections.map((s) => ({ key: s.title, title: s.title, count: s.data.length, data: [s.data] })),
+    [sections],
   );
   const filtered = Boolean(search || categoryId || availability !== 'all');
 
@@ -111,8 +117,8 @@ export default function MenuScreen() {
   } else {
     body = (
       <SectionList
-        sections={sections}
-        keyExtractor={(m) => m.id}
+        sections={groups}
+        keyExtractor={(g) => g[0]?.id ?? 'group'}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.list}
         refreshControl={
@@ -120,17 +126,23 @@ export default function MenuScreen() {
         }
         renderSectionHeader={({ section }) => (
           <Text style={styles.sectionTitle} accessibilityRole="header">
-            {section.title} · {section.data.length}
+            {section.title} · {section.count}
           </Text>
         )}
-        ItemSeparatorComponent={() => <Divider />}
-        renderItem={({ item }) => (
-          <MenuItemRow
-            item={item}
-            onPress={() => router.push(adminRoutes.menuItem(item.id))}
-            onToggleAvailability={(next) => onToggle(item, next)}
-            testID={`menu-item-${item.id}`}
-          />
+        renderItem={({ item: group }) => (
+          <Card padding={0}>
+            {group.map((item, i) => (
+              <View key={item.id}>
+                {i > 0 ? <Divider inset={spacing.md} /> : null}
+                <MenuItemRow
+                  item={item}
+                  onPress={() => router.push(adminRoutes.menuItem(item.id))}
+                  onToggleAvailability={(next) => onToggle(item, next)}
+                  testID={`menu-item-${item.id}`}
+                />
+              </View>
+            ))}
+          </Card>
         )}
         ListEmptyComponent={
           filtered ? (

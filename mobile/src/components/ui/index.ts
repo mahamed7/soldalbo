@@ -31,6 +31,7 @@ export { MethodBadge, type MethodBadgeProps } from './MethodBadge';
 export { QuantityStepper, type QuantityStepperProps } from './QuantityStepper';
 export { SegmentedControl, type SegmentOption, type SegmentedControlProps } from './SegmentedControl';
 export { RadioCard, type RadioCardProps } from './RadioCard';
+export { Toggle, type ToggleProps } from './Toggle';
 export { SwitchRow, type SwitchRowProps } from './SwitchRow';
 
 // States & feedback
@@ -50,6 +51,7 @@ export { Banner, type BannerProps, type BannerTone } from './Banner';
 
 // Small pieces
 export { Avatar, initialsOf, type AvatarProps } from './Avatar';
+export { PhotoPlaceholder, placeholderLook } from './PhotoPlaceholder';
 export { PriceText, type PriceTextProps } from './PriceText';
 export { Divider, type DividerProps } from './Divider';
 export { ListItem, type ListItemProps } from './ListItem';

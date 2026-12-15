@@ -14,9 +14,9 @@
  * No time-picker package is installed, so times are typed as HH:mm ("8:00" and "0800" are
  * tidied to "08:00" when the field loses focus).
  */
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors, layout, spacing, typography } from '../../theme';
-import { TextField } from '../ui';
+import { TextField, Toggle } from '../ui';
 
 export interface OpeningHourInput {
   day: number;
@@ -104,14 +104,11 @@ export function HoursEditor({ value, onChange, errors, disabled = false, testID 
             <View style={styles.head}>
               <Text style={styles.name}>{name}</Text>
               <Text style={styles.state}>{h.closed ? 'Closed' : 'Open'}</Text>
-              <Switch
+              <Toggle
                 value={!h.closed}
                 onValueChange={(open) => update(day, { closed: !open })}
                 disabled={disabled}
-                trackColor={{ false: colors.border, true: colors.success }}
-                thumbColor={colors.white}
                 accessibilityLabel={`Open on ${name}`}
-                style={styles.switch}
                 testID={`${testID}-${day}-switch`}
               />
             </View>
@@ -172,7 +169,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: layout.minTouch },
   name: { ...typography.bodyMedium, color: colors.charcoal, flex: 1 },
   state: { ...typography.caption, color: colors.textSecondary },
-  switch: { minHeight: layout.minTouch },
   times: { flexDirection: 'row', gap: spacing.sm },
   time: { flex: 1 },
   note: { ...typography.caption, color: colors.infoText },

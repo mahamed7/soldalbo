@@ -3,7 +3,7 @@
 // (with Delete); without it a new one is added (max 10). Checkout opens it with `?from=checkout`
 // and selects the new address when the customer comes back.
 import { useEffect, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -17,6 +17,7 @@ import {
   ConfirmDialog,
   EmptyState,
   LoadingState,
+  goBackOrHome,
   Screen,
   SwitchRow,
   TextArea,
@@ -137,7 +138,7 @@ export default function AddressForm() {
         });
         toast.success('Address added');
       }
-      router.back();
+      goBackOrHome();
     } catch (err) {
       setFormError(
         applyServerError(err, setError, {
@@ -154,7 +155,7 @@ export default function AddressForm() {
       onSuccess: () => {
         setConfirmDelete(false);
         toast.success('Address deleted');
-        router.back();
+        goBackOrHome();
       },
       onError: (err) => {
         setConfirmDelete(false);
@@ -179,7 +180,7 @@ export default function AddressForm() {
           title="Address not found"
           message="It may have been deleted."
           actionLabel="Back"
-          onAction={() => router.back()}
+          onAction={() => goBackOrHome()}
           />
         </View>
       </Screen>
@@ -194,7 +195,7 @@ export default function AddressForm() {
           title={`You have ${MAX_ADDRESSES} addresses`}
           message="Delete one in Saved addresses to add another."
           actionLabel="Back"
-          onAction={() => router.back()}
+          onAction={() => goBackOrHome()}
           />
         </View>
       </Screen>
@@ -250,16 +251,11 @@ export default function AddressForm() {
             control={control}
             name="districtChoice"
             render={({ field: { value, onChange } }) => (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerClassName="gap-2"
-                accessibilityLabel="District"
-              >
+              <View className="flex-row flex-wrap gap-2" accessibilityLabel="District">
                 {[...BORAMA_DISTRICTS, OTHER].map((d) => (
                   <Chip key={d} label={d} selected={value === d} onPress={() => onChange(d)} />
                 ))}
-              </ScrollView>
+              </View>
             )}
           />
           {errors.districtChoice?.message ? (

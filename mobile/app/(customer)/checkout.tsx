@@ -537,7 +537,7 @@ export default function Checkout() {
             <Banner
               tone="neutral"
               icon="bicycle-outline"
-              message={`${restaurant.deliveryAreaNote ? `${restaurant.deliveryAreaNote} ` : ''}Delivery fee ${formatMoney(
+              message={`${restaurant.deliveryAreaNote ? `Delivers to: ${restaurant.deliveryAreaNote.replace(/[.\s]+$/, '')}. ` : ''}Delivery fee ${formatMoney(
                 restaurant.deliveryFeeCents,
               )}. The restaurant arranges delivery.`}
             />
@@ -630,7 +630,7 @@ export default function Checkout() {
         <View style={styles.fields}>
           <Banner tone="error" title={problem.title} message={problem.message} testID="checkout-error" />
           {problem.toCart ? (
-            <Button title="Back to cart" variant="outline" onPress={() => router.back()} testID="checkout-to-cart" />
+            <Button title="Back to cart" variant="outline" onPress={() => router.navigate('/(customer)/cart')} testID="checkout-to-cart" />
           ) : null}
         </View>
       ) : null}
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
   fields: { gap: spacing.sm },
   body: { ...typography.bodyMedium, color: colors.charcoal },
   caption: { ...typography.caption, color: colors.textSecondary },
-  muted: { ...typography.caption, color: colors.textMuted },
+  muted: { ...typography.caption, color: colors.textSecondary },
   error: { ...typography.caption, color: colors.errorText },
   link: { alignSelf: 'flex-start' },
   pickup: { gap: 2 },

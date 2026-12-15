@@ -59,7 +59,7 @@ export function OfferBanner({ item, onPress, width, testID }: OfferBannerProps) 
           </Text>
         ) : null}
       </View>
-      <RemoteImage uri={item.imageUrl} icon="fast-food-outline" style={styles.image} />
+      <RemoteImage uri={item.imageUrl} label={item.name} style={styles.image} />
     </Pressable>
   );
 }

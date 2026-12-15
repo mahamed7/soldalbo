@@ -49,7 +49,7 @@ export function ListItem({
   testID,
 }: ListItemProps) {
   const chevron = showChevron ?? Boolean(onPress);
-  const fg = destructive ? colors.error : colors.charcoal;
+  const fg = destructive ? colors.errorText : colors.charcoal;
 
   return (
     <Pressable

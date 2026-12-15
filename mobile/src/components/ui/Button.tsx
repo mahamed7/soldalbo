@@ -21,7 +21,7 @@
  * | testID             | string                                                      | —           | |
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors } from '../../theme';
 import { hitSlopFor, type IconName } from './types';
 
@@ -105,6 +105,12 @@ export function Button({
   const stretch = fullWidth ?? size === 'lg';
   const inactive = disabled || loading;
   const iconSize = size === 'sm' ? 18 : 20;
+  // On web a className beats a style, so leave alignment to the caller when they set it.
+  const alignment = StyleSheet.flatten(style)?.alignSelf ? '' : stretch ? 'self-stretch' : 'self-start';
+  // A disabled filled button turns neutral grey: white text on a faded colour is hard to read.
+  const greyed = disabled && !loading && variant !== 'ghost' && !inverse;
+  const labelColor = greyed ? 'text-ink-secondary' : v.label;
+  const iconColor = greyed ? colors.textSecondary : v.icon;
 
   return (
     <Pressable
@@ -119,17 +125,17 @@ export function Button({
       className={[
         'items-center justify-center rounded-md py-1',
         SIZES[size],
-        v.box,
-        stretch ? 'self-stretch' : 'self-start',
-        disabled ? 'opacity-40' : '',
+        greyed ? 'bg-line' : v.box,
+        alignment,
+        disabled && !greyed ? 'opacity-40' : '',
         className,
       ].join(' ')}
       style={style}
     >
       {/* The label stays in the layout while loading so the width never jumps. */}
       <View className={`flex-row items-center justify-center gap-2 ${loading ? 'opacity-0' : ''}`}>
-        {leftIcon ? <Ionicons name={leftIcon} size={iconSize} color={v.icon} /> : null}
-        <Text className={`font-poppins-semibold text-base leading-6 ${v.label}`} numberOfLines={2}>
+        {leftIcon ? <Ionicons name={leftIcon} size={iconSize} color={iconColor} /> : null}
+        <Text className={`text-center font-poppins-semibold text-base leading-6 ${labelColor}`} numberOfLines={2}>
           {title}
         </Text>
       </View>

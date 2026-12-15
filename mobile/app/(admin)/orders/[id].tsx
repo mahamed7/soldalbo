@@ -11,6 +11,7 @@ import {
   adminRoutes,
   detailFor,
   getOrderActions,
+  InfoRow,
   hasOrderActions,
   OrderActionBar,
   OrderItemsList,
@@ -24,7 +25,6 @@ import {
   AppHeader,
   Avatar,
   Banner,
-  Button,
   Card,
   ConfirmDialog,
   ErrorState,
@@ -35,6 +35,7 @@ import {
   PriceText,
   Screen,
   StatusBadge,
+  TextLink,
   useToast,
 } from '../../../src/components/ui';
 import { useAdminOrder, useOrderActions, useRestaurantSettings } from '../../../src/hooks/admin';
@@ -183,8 +184,8 @@ export default function OrderDetails() {
 
       {/* Summary */}
       <Card style={styles.gap}>
-        <View style={styles.rowBetween}>
-          <Text style={styles.number} selectable>
+        <View style={[styles.rowBetween, styles.wrapRow]}>
+          <Text style={styles.number} selectable numberOfLines={1}>
             {o.orderNumber}
           </Text>
           <StatusBadge status={o.status} />
@@ -212,6 +213,14 @@ export default function OrderDetails() {
             {o.customer?.name && o.customer.name !== o.contact.name ? (
               <Text style={styles.caption}>Account: {o.customer.name}</Text>
             ) : null}
+            {o.customer?.id ? (
+              <TextLink
+                label="View customer"
+                onPress={() => router.push(adminRoutes.customer(o.customer!.id))}
+                className="mt-1 self-start"
+                testID="order-view-customer"
+              />
+            ) : null}
           </View>
           <IconButton
             icon="call-outline"
@@ -225,14 +234,6 @@ export default function OrderDetails() {
             }
           />
         </View>
-        {o.customer?.id ? (
-          <Button
-            title="View customer"
-            variant="ghost"
-            size="sm"
-            onPress={() => router.push(adminRoutes.customer(o.customer!.id))}
-          />
-        ) : null}
         <View style={styles.fulfilment}>
           <Ionicons
             name={delivery ? 'bicycle-outline' : 'storefront-outline'}
@@ -268,37 +269,51 @@ export default function OrderDetails() {
       {/* Payment */}
       <Card
         style={styles.gap}
-        onPress={payment?.id ? () => router.push(adminRoutes.payment(payment.id)) : undefined}
-        accessibilityLabel="Payment. Open payment details"
         highlight={payStatus === 'submitted' ? 'warning' : undefined}
         testID="order-payment-card"
       >
         <View style={styles.rowBetween}>
-          <Text style={styles.cardTitle}>Payment</Text>
-          <PaymentBadge status={payStatus} method={o.paymentMethod} />
+          <Text style={styles.cardTitle} accessibilityRole="header">
+            Payment
+          </Text>
+          <PaymentBadge
+            status={payStatus}
+            method={o.paymentMethod}
+            fulfillmentType={o.fulfillmentType}
+            orderClosed={o.status === 'rejected' || o.status === 'cancelled'}
+          />
         </View>
         <View style={styles.rowBetween}>
           <MethodBadge method={o.paymentMethod} />
           <PriceText cents={payment?.amountCents ?? o.totalCents} />
         </View>
         {payment?.transactionRef ? (
-          <Text style={styles.caption}>
-            Reference <Text style={styles.ref}>{payment.transactionRef}</Text>
-            {payment.payerPhone ? ` · from ${formatPhone(payment.payerPhone)}` : ''}
-          </Text>
+          <View style={styles.facts}>
+            <InfoRow label="Reference" value={payment.transactionRef} selectable />
+            {payment.payerPhone ? (
+              <InfoRow label="Paid from" value={formatPhone(payment.payerPhone)} selectable />
+            ) : null}
+          </View>
         ) : null}
         {payment?.rejectionReason ? (
           <Text style={[styles.caption, { color: colors.errorText }]}>Rejected: {payment.rejectionReason}</Text>
         ) : null}
         {payStatus === 'submitted' ? (
-          <Text style={styles.cta}>Reference submitted. Check it and confirm or reject ›</Text>
+          <Text style={styles.caption}>Reference submitted. Check it, then confirm or reject.</Text>
         ) : payStatus === 'pending' && o.paymentMethod !== 'cash' ? (
           <Text style={styles.caption}>Waiting for the customer to send the reference.</Text>
         ) : payStatus === 'pending' ? (
           <Text style={styles.caption}>Cash is confirmed when you complete the order.</Text>
-        ) : (
-          <Text style={styles.cta}>Payment details ›</Text>
-        )}
+        ) : null}
+        {payment?.id ? (
+          <TextLink
+            label={payStatus === 'submitted' ? 'Review payment' : 'Payment details'}
+            onPress={() => router.push(adminRoutes.payment(payment.id))}
+            className="self-start"
+            accessibilityLabel="Open payment details"
+            testID="order-payment-link"
+          />
+        ) : null}
       </Card>
 
       {/* Timeline */}
@@ -379,6 +394,7 @@ const styles = StyleSheet.create({
   content: { gap: layout.cardGap },
   gap: { gap: spacing.sm },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  wrapRow: { flexWrap: 'wrap' },
   number: { ...typography.h2, color: colors.charcoal, flexShrink: 1 },
   caption: { ...typography.caption, color: colors.textSecondary },
   pendingText: { color: colors.warningText },
@@ -401,6 +417,5 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
   },
   noteText: { ...typography.caption, color: colors.charcoal, flex: 1 },
-  ref: { ...typography.bodyMedium, color: colors.charcoal },
-  cta: { ...typography.bodyMedium, color: colors.primaryText },
+  facts: { gap: spacing.xxs },
 });

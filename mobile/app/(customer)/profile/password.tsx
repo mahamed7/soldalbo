@@ -1,7 +1,6 @@
 // Change password (UI_UX_GUIDE C14 list): current password, new password (strength hint),
 // confirm. A wrong current password comes back as 400 with a `currentPassword` detail.
 import { useState } from 'react';
-import { router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -14,6 +13,7 @@ import {
   PasswordField,
   passwordSchema,
   PasswordStrengthHint,
+  goBackOrHome,
   Screen,
   useToast,
 } from '../../../src/components/ui';
@@ -59,7 +59,7 @@ export default function ChangePassword() {
     try {
       await change.mutateAsync({ currentPassword: values.currentPassword, newPassword: values.newPassword });
       toast.success('Password changed');
-      router.back();
+      goBackOrHome();
     } catch (err) {
       setFormError(applyServerError(err, setError, { fields: FIELDS }));
     }

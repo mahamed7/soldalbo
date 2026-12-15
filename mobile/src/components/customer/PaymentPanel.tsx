@@ -177,7 +177,12 @@ export function PaymentPanel({
   const header = (
     <View style={styles.header}>
       <MethodBadge method={method} />
-      <PaymentBadge status={status} method={method} />
+      <PaymentBadge
+        status={status}
+        method={method}
+        fulfillmentType={order.fulfillmentType}
+        orderClosed={orderStopped}
+      />
     </View>
   );
 
@@ -276,7 +281,7 @@ const styles = StyleSheet.create({
   },
   merchantLabel: { ...typography.caption, color: colors.textSecondary },
   merchantNumber: { ...typography.h2, color: colors.charcoal, letterSpacing: 1 },
-  hint: { ...typography.label, color: colors.textMuted },
+  hint: { ...typography.label, color: colors.textSecondary },
   steps: { gap: spacing.xxs },
   step: { ...typography.caption, color: colors.textSecondary },
   form: { gap: spacing.md },

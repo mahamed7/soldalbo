@@ -124,9 +124,9 @@ export default function FoodDetails() {
     <Screen edges={['left', 'right', 'bottom']} padded={false} scroll footer={footer}>
       <RemoteImage
         uri={item.imageUrl}
-        icon="fast-food-outline"
+        label={item.name}
         iconSize={48}
-        style={styles.hero}
+        style={[styles.hero, !item.imageUrl && styles.heroEmpty]}
         accessibilityLabel={`Photo of ${item.name}`}
       />
       <View style={styles.sheet}>
@@ -179,6 +179,8 @@ const styles = StyleSheet.create({
   loading: { padding: layout.screenPadding, paddingTop: 0 },
   center: { justifyContent: 'center' },
   back: { position: 'absolute', left: spacing.sm },
+  // No photo yet: a shorter banner, so the dish details start higher.
+  heroEmpty: { aspectRatio: 1.6 },
   hero: { width: '100%', aspectRatio: 1, maxHeight: 420 },
   sheet: {
     marginTop: -spacing.xl,

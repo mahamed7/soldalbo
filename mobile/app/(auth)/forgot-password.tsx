@@ -22,10 +22,10 @@ import { colors, spacing, typography } from '../../src/theme';
 
 const COPY = {
   title: 'Forgot password?',
-  subtitle: 'Enter the phone number or email on your account. If password reset delivery is enabled, a 6-digit code will be sent.',
+  subtitle: "Enter the phone number or email on your account and we'll help you set a new password.",
   identifier: 'Phone or email',
   submit: 'Send code',
-  sent: 'If an account exists and delivery is enabled, a 6-digit reset code will be sent.',
+  sent: 'If an account matches, a 6-digit code is on its way.',
   development: 'In this development environment, check the API server log for the reset code.',
   unavailable: 'Password reset messages are not configured right now. Try again later.',
 };
@@ -66,7 +66,7 @@ export default function ForgotPassword() {
   });
 
   return (
-    <Screen scroll statusBarStyle="dark" header={<AppHeader />} contentContainerStyle={styles.content}>
+    <Screen scroll statusBarStyle="dark" header={<AppHeader />}>
       <View style={styles.intro}>
         <Text style={styles.title} accessibilityRole="header">
           {COPY.title}
@@ -107,7 +107,6 @@ export default function ForgotPassword() {
 }
 
 const styles = StyleSheet.create({
-  content: { justifyContent: 'center' },
   intro: { gap: spacing.xs, marginBottom: spacing.xl },
   title: { ...typography.display, color: colors.charcoal },
   subtitle: { ...typography.body, color: colors.textSecondary },

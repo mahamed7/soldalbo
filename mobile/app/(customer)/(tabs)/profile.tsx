@@ -98,8 +98,10 @@ export default function Profile() {
       <Card padding={spacing.xs}>
         <ListItem
           icon="help-circle-outline"
-          title="Help"
-          subtitle="Questions about an order? Open it from Orders and call the restaurant. Payments are checked by the restaurant itself."
+          title="Help with an order"
+          subtitle="Open your order and call the restaurant"
+          onPress={() => router.navigate('/(customer)/(tabs)/orders')}
+          testID="profile-help"
         />
       </Card>
 
@@ -130,7 +132,7 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: layout.cardGap + spacing.xxs, paddingTop: spacing.xs },
+  content: { gap: layout.cardGap + spacing.xxs },
   title: { ...typography.h1, color: colors.charcoal, marginBottom: spacing.xxs },
   userCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   userText: { flex: 1, gap: 2 },

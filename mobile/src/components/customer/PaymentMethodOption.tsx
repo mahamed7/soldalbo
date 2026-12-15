@@ -35,7 +35,7 @@ export function PaymentMethodOption({ method, selected, onPress, fulfillment, te
       description={paymentMethodHelp(method, fulfillment)}
       selected={selected}
       onPress={onPress}
-      icon={method === 'cash' ? 'cash-outline' : 'phone-portrait-outline'}
+      icon={method === 'cash' ? 'cash-outline' : 'wallet-outline'}
       testID={testID}
     />
   );

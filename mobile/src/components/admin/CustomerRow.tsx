@@ -33,13 +33,13 @@ export function CustomerRow({ summary, onPress, testID }: CustomerRowProps) {
     >
       <Avatar name={customer.name} size={44} />
       <View style={styles.body}>
-        <Text style={styles.name} numberOfLines={1}>
+        <Text style={styles.name} numberOfLines={2}>
           {customer.name}
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
           {formatPhone(customer.phone)}
         </Text>
-        <Text style={styles.meta} numberOfLines={1}>
+        <Text style={styles.meta} numberOfLines={2}>
           {orders} · last {timeAgo(lastOrderAt).toLowerCase()}
         </Text>
       </View>

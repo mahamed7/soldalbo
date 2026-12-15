@@ -10,10 +10,10 @@
  * | testID               | string                      | —       | Switch gets `${testID}-switch`. |
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MenuItem } from '../../types/api';
 import { colors, layout, spacing, typography } from '../../theme';
-import { PriceText } from '../ui';
+import { PriceText, Toggle } from '../ui';
 import { RemoteImage } from './RemoteImage';
 
 export interface MenuItemRowProps {
@@ -33,9 +33,9 @@ export function MenuItemRow({ item, onPress, onToggleAvailability, testID }: Men
         accessibilityLabel={`Edit ${item.name}`}
         accessibilityHint={item.isAvailable ? 'Available' : 'Unavailable'}
       >
-        <RemoteImage uri={item.imageUrl} size={64} style={!item.isAvailable && styles.dim} />
+        <RemoteImage uri={item.imageUrl} label={item.name} size={64} style={!item.isAvailable && styles.dim} />
         <View style={styles.text}>
-          <Text style={styles.name} numberOfLines={2}>
+          <Text style={styles.name} numberOfLines={3}>
             {item.name}
           </Text>
           <PriceText cents={item.priceCents} compareAtCents={item.compareAtPriceCents} size="sm" />
@@ -43,13 +43,10 @@ export function MenuItemRow({ item, onPress, onToggleAvailability, testID }: Men
         </View>
         <Ionicons name="create-outline" size={20} color={colors.textSecondary} />
       </Pressable>
-      <Switch
+      <Toggle
         value={item.isAvailable}
         onValueChange={onToggleAvailability}
-        trackColor={{ false: colors.border, true: colors.success }}
-        thumbColor={colors.white}
         accessibilityLabel={`${item.name} available`}
-        style={styles.switch}
         testID={testID ? `${testID}-switch` : undefined}
       />
     </View>
@@ -61,7 +58,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
     minHeight: 80,
   },
   main: {
@@ -77,5 +74,4 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 2 },
   name: { ...typography.bodyMedium, color: colors.charcoal },
   unavailable: { ...typography.label, color: colors.textSecondary },
-  switch: { minHeight: layout.minTouch },
 });

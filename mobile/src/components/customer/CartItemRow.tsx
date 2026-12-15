@@ -29,7 +29,7 @@ export function CartItemRow({ line, onChangeQuantity, onRemove, testID }: CartIt
     <View style={styles.row} testID={testID}>
       <RemoteImage
         uri={line.imageUrl}
-        icon="fast-food-outline"
+        label={line.name}
         iconSize={22}
         style={[styles.image, line.unavailable && styles.faded]}
       />

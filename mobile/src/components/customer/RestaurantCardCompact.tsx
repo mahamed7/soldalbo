@@ -32,7 +32,12 @@ export function RestaurantCardCompact({ restaurant, onPress, width = 240, testID
       testID={testID}
     >
       <View>
-        <RemoteImage uri={restaurant.coverImageUrl} dimmed={!restaurant.isOpenNow} style={styles.cover} />
+        <RemoteImage
+          uri={restaurant.coverImageUrl}
+          label={[...restaurant.cuisines, restaurant.name].join(' ')}
+          dimmed={!restaurant.isOpenNow}
+          style={styles.cover}
+        />
         <OpenBadge open={restaurant.isOpenNow} style={styles.badge} />
       </View>
       <View style={styles.body}>

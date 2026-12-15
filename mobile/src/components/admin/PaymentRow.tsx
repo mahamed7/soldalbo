@@ -51,7 +51,12 @@ export function PaymentRow({ payment, onPress, testID }: PaymentRowProps) {
       ) : null}
       <View style={styles.badges}>
         <MethodBadge method={payment.method} />
-        <PaymentBadge status={payment.status} method={payment.method} />
+        <PaymentBadge
+          status={payment.status}
+          method={payment.method}
+          fulfillmentType={payment.order?.fulfillmentType}
+          orderClosed={payment.order?.status === 'rejected' || payment.order?.status === 'cancelled'}
+        />
       </View>
     </Card>
   );

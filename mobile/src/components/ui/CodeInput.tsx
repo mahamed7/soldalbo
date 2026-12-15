@@ -139,5 +139,5 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     fontSize: 1,
   },
-  error: { ...typography.caption, color: colors.error, marginTop: spacing.xxs },
+  error: { ...typography.caption, color: colors.errorText, marginTop: spacing.xxs },
 });

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AdminOrderCard,
@@ -21,6 +21,7 @@ import {
   Skeleton,
   SkeletonGroup,
   useToast,
+  Toggle,
   type IconName,
 } from '../../../src/components/ui';
 import {
@@ -128,7 +129,9 @@ export default function Dashboard() {
                 <Text style={styles.newOrdersTitle}>
                   {pending} new {pending === 1 ? 'order' : 'orders'} waiting
                 </Text>
-                <Text style={styles.caption}>Accept or reject them now</Text>
+                <Text style={styles.caption}>
+                  {pending === 1 ? 'Accept or reject it now' : 'Accept or reject them now'}
+                </Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={colors.charcoal} />
             </Card>
@@ -166,8 +169,13 @@ export default function Dashboard() {
                 icon="checkmark-done-outline"
                 value={String(data.today.completed)}
                 label="Completed"
-                note={`${data.today.cancelledOrRejected} cancelled or rejected`}
-                tone="info"
+                note={
+                  data.today.cancelledOrRejected > 0
+                    ? `${data.today.cancelledOrRejected} cancelled or rejected`
+                    : undefined
+                }
+                quietNote
+                tone="success"
                 testID="stat-completed"
               />
             </View>
@@ -175,7 +183,7 @@ export default function Dashboard() {
 
           <View style={styles.section}>
             <SectionHeader title="Quick actions" />
-            <View style={styles.quick}>
+            <View style={styles.gridRow}>
               <QuickAction
                 icon="receipt-outline"
                 label="New orders"
@@ -183,6 +191,8 @@ export default function Dashboard() {
                 onPress={() => router.push({ pathname: adminRoutes.orders, params: { status: 'pending' } })}
               />
               <QuickAction icon="add" label="Add item" onPress={() => router.push(adminRoutes.newMenuItem)} />
+            </View>
+            <View style={styles.gridRow}>
               <QuickAction
                 icon="wallet-outline"
                 label="Verify payments"
@@ -273,15 +283,7 @@ function DashboardHeader({
         <Text style={styles.toggleText} numberOfLines={2}>
           {statusLabel}
         </Text>
-        <Switch
-          value={accepting}
-          onValueChange={onToggle}
-          disabled={disabled}
-          trackColor={{ false: colors.textSecondary, true: colors.success }}
-          thumbColor={colors.white}
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-        />
+        <Toggle value={accepting} onValueChange={onToggle} disabled={disabled} decorative onDark />
       </Pressable>
     </View>
   );
@@ -305,7 +307,7 @@ function QuickAction({
       style={styles.quickTile}
       accessibilityLabel={count ? `${label}, ${count}` : label}
     >
-      <View style={[styles.circle, { backgroundColor: colors.primarySoft }]}>
+      <View style={[styles.quickIcon, { backgroundColor: colors.primarySoft }]}>
         <Ionicons name={icon} size={20} color={colors.primary} />
         {count ? (
           <View style={styles.count}>
@@ -376,9 +378,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quick: { flexDirection: 'row', gap: spacing.xs },
-  quickTile: { flex: 1, alignItems: 'center', gap: spacing.xs, minHeight: 96 },
-  quickLabel: { ...typography.label, color: colors.charcoal, textAlign: 'center' },
+  quickTile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 56, minWidth: 0 },
+  quickIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  quickLabel: { ...typography.label, color: colors.charcoal, flex: 1 },
   count: {
     position: 'absolute',
     top: -6,

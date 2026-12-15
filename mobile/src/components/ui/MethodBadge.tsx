@@ -30,7 +30,7 @@ export function MethodBadge({ method, style, testID }: MethodBadgeProps) {
       testID={testID}
     >
       <Ionicons
-        name={method === 'cash' ? 'cash-outline' : 'phone-portrait-outline'}
+        name={method === 'cash' ? 'cash-outline' : 'wallet-outline'}
         size={14}
         color={colors.charcoal}
       />

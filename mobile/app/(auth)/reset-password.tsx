@@ -27,7 +27,7 @@ import { formatPhone } from '../../src/utils/phone';
 const COPY = {
   title: 'Reset password',
   subtitle: (who: string) =>
-    `If an account exists for ${who} and reset delivery is configured, a 6-digit code is on its way. Enter it below with your new password.`,
+    `If ${who} has an account, a 6-digit code is on its way. Enter it below with your new password.`,
   developmentSubtitle: 'In this development environment, check the API server log for the 6-digit code. Enter it below with your new password.',
   code: '6-digit code',
   password: 'New password',
@@ -35,7 +35,7 @@ const COPY = {
   submit: 'Reset password',
   resendPrompt: "Didn't get a code?",
   resend: 'Send again',
-  resent: 'If an account exists and delivery is enabled, a new reset code will be sent.',
+  resent: 'If an account matches, a new 6-digit code is on its way.',
   development: 'In this development environment, check the API server log for the new reset code.',
   unavailable: 'Password reset messages are not configured right now. Try again later.',
   success: 'Password reset. Log in with your new password.',

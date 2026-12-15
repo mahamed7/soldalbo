@@ -138,10 +138,8 @@ export function OrderTimeline({ order }: { order: TimelineOrder }) {
               >
                 {step.title}
               </Text>
-              {step.subtitle ? (
-                <Text style={[styles.subtitle, step.state === 'upcoming' && styles.subtitleUpcoming]}>
-                  {step.subtitle}
-                </Text>
+              {step.subtitle && step.state !== 'upcoming' ? (
+                <Text style={styles.subtitle}>{step.subtitle}</Text>
               ) : null}
             </View>
           </View>
@@ -172,8 +170,7 @@ const styles = StyleSheet.create({
   textGap: { paddingBottom: spacing.md },
   title: { ...typography.bodyMedium, color: colors.charcoal },
   titleCurrent: { fontFamily: fonts.semibold },
-  titleUpcoming: { color: colors.textMuted },
+  titleUpcoming: { color: colors.textSecondary },
   titleFailed: { color: colors.errorText, fontFamily: fonts.semibold },
   subtitle: { ...typography.caption, color: colors.textSecondary },
-  subtitleUpcoming: { color: colors.textMuted },
 });

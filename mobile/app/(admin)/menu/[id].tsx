@@ -1,11 +1,12 @@
 // A6 Edit item (UI_UX_GUIDE §8): same form as Add, plus "Delete item" (soft delete, ConfirmDialog).
 import { useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { AppError } from '../../../src/api/client';
 import { MenuItemForm } from '../../../src/components/admin';
 import {
   AppHeader,
-  Button,
   ConfirmDialog,
   ErrorState,
   goBackOrHome,
@@ -13,6 +14,7 @@ import {
   Screen,
   useToast,
 } from '../../../src/components/ui';
+import { colors, layout, spacing, typography } from '../../../src/theme';
 import { useCategories, useDeleteMenuItem, useMenuItem, useSaveMenuItem } from '../../../src/hooks/admin';
 
 export default function EditMenuItem() {
@@ -72,13 +74,16 @@ export default function EditMenuItem() {
             goBackOrHome();
           }}
           footer={
-            <Button
-              title="Delete item"
-              variant="danger"
-              leftIcon="trash-outline"
+            <Pressable
               onPress={() => setConfirmDelete(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Delete item"
+              style={({ pressed }) => [styles.delete, pressed && styles.pressed]}
               testID="item-delete"
-            />
+            >
+              <Ionicons name="trash-outline" size={20} color={colors.errorText} />
+              <Text style={styles.deleteText}>Delete item</Text>
+            </Pressable>
           }
         />
       )}
@@ -96,3 +101,15 @@ export default function EditMenuItem() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  delete: {
+    minHeight: layout.minTouch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  pressed: { opacity: 0.6 },
+  deleteText: { ...typography.button, color: colors.errorText },
+});

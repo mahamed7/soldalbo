@@ -19,9 +19,13 @@ import {
 } from '../../../src/components/ui';
 import { useCustomer } from '../../../src/hooks/admin';
 import { colors, layout, typography } from '../../../src/theme';
-import { formatDateTime } from '../../../src/utils/formatDate';
+import { TIME_ZONE } from '../../../src/utils/formatDate';
 import { formatMoney } from '../../../src/utils/formatMoney';
 import { formatPhone } from '../../../src/utils/phone';
+
+// "15 Dec": short enough for three columns on a small phone.
+const shortDate = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, day: 'numeric', month: 'short' }).format(new Date(iso));
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -91,7 +95,7 @@ export default function CustomerDetails() {
         <View className="flex-row items-center gap-3">
           <Avatar name={d.customer.name} size={52} />
           <View className="flex-1 gap-0.5">
-            <Text style={[typography.h3, { color: colors.charcoal }]} numberOfLines={1}>
+            <Text style={[typography.h3, { color: colors.charcoal }]} numberOfLines={2}>
               {d.customer.name}
             </Text>
             <Text style={[typography.caption, { color: colors.textSecondary }]} selectable>
@@ -120,8 +124,8 @@ export default function CustomerDetails() {
       <Card>
         <View className="flex-row gap-3">
           <Stat label="Orders here" value={String(stats.orderCount)} />
-          <Stat label="Spent (completed)" value={formatMoney(stats.totalSpentCents)} />
-          <Stat label="Last order" value={stats.lastOrderAt ? formatDateTime(stats.lastOrderAt) : '—'} />
+          <Stat label="Completed spend" value={formatMoney(stats.totalSpentCents)} />
+          <Stat label="Last order" value={stats.lastOrderAt ? shortDate(stats.lastOrderAt) : '—'} />
         </View>
       </Card>
 

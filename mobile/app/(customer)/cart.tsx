@@ -201,5 +201,5 @@ const styles = StyleSheet.create({
   summaryLabel: { ...typography.body, color: colors.textSecondary, flexShrink: 1 },
   summaryMuted: { ...typography.caption, color: colors.textSecondary },
   totalLabel: { ...typography.h3, fontFamily: fonts.semibold, color: colors.charcoal },
-  note: { ...typography.caption, color: colors.textMuted },
+  note: { ...typography.caption, color: colors.textSecondary },
 });

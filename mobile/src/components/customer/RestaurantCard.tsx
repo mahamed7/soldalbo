@@ -97,6 +97,7 @@ export function RestaurantCard({ restaurant, onPress, style, testID }: Restauran
       <View>
         <RemoteImage
           uri={restaurant.coverImageUrl}
+          label={[...restaurant.cuisines, restaurant.name].join(' ')}
           dimmed={!restaurant.isOpenNow}
           iconSize={36}
           style={styles.cover}
@@ -121,7 +122,7 @@ export function RestaurantCard({ restaurant, onPress, style, testID }: Restauran
 
 const styles = StyleSheet.create({
   card: { overflow: 'hidden' },
-  cover: { width: '100%', aspectRatio: 16 / 9 },
+  cover: { width: '100%', aspectRatio: 2 },
   badge: { position: 'absolute', top: spacing.sm, left: spacing.sm },
   logo: {
     position: 'absolute',

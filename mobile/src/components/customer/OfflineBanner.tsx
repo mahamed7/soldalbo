@@ -17,7 +17,7 @@ export function OfflineBanner({ error, style }: { error: unknown; style?: StyleP
     <Banner
       tone="dark"
       title="You're offline"
-      message="Showing what we loaded earlier. Pull down to refresh when you're back online."
+      message="Anything shown here may be out of date. Pull down to refresh when you're back online."
       style={style}
       testID="offline-banner"
     />

@@ -112,7 +112,7 @@ export default function PaymentDetails() {
               title="Confirm payment"
               onPress={() => setDialog('confirm')}
               disabled={busy}
-              style={styles.flex}
+              style={styles.confirm}
               fullWidth={false}
               testID="payment-confirm"
             />
@@ -146,7 +146,12 @@ export default function PaymentDetails() {
       <Card style={styles.gap}>
         <View style={styles.badges}>
           <MethodBadge method={p.method} />
-          <PaymentBadge status={p.status} method={p.method} />
+          <PaymentBadge
+            status={p.status}
+            method={p.method}
+            fulfillmentType={p.order?.fulfillmentType}
+            orderClosed={p.order?.status === 'rejected' || p.order?.status === 'cancelled'}
+          />
         </View>
         <PriceText cents={p.amountCents} size="lg" />
         <Text style={styles.caption}>Order total{orderNumber ? ` for ${orderNumber}` : ''}</Text>
@@ -308,6 +313,7 @@ export default function PaymentDetails() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  confirm: { flex: 1.6 },
   content: { gap: layout.cardGap },
   gap: { gap: spacing.sm },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },

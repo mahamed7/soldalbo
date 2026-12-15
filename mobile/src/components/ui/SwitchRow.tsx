@@ -14,8 +14,9 @@
  * | testID        | string                   | —       | The Switch gets `${testID}-switch`. |
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Switch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, spacing, typography } from '../../theme';
+import { Toggle } from './Toggle';
 import type { IconName } from './types';
 
 export interface SwitchRowProps {
@@ -58,15 +59,11 @@ export function SwitchRow({
         <Text style={styles.title}>{title}</Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
-      <Switch
+      <Toggle
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
-        trackColor={{ false: colors.border, true: colors.primary }}
-        thumbColor={colors.white}
-        ios_backgroundColor={colors.border}
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
+        decorative
         testID={testID ? `${testID}-switch` : undefined}
       />
     </Pressable>

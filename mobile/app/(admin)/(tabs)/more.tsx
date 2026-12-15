@@ -57,7 +57,8 @@ export default function MoreScreen() {
         </View>
       </Card>
 
-      <Card padding={0} style={styles.list}>
+      <Card padding={0}>
+        <View style={styles.list}>
         <ListItem
           icon="wallet-outline"
           title="Payments"
@@ -94,16 +95,20 @@ export default function MoreScreen() {
           onPress={() => router.push(adminRoutes.profile)}
           testID="more-profile"
         />
+        </View>
       </Card>
 
-      <Card padding={0} style={styles.list}>
+      <Card padding={0}>
+        <View style={styles.list}>
         <ListItem
           icon="log-out-outline"
           title="Log out"
           destructive
+          showChevron={false}
           onPress={() => setConfirmLogout(true)}
           testID="more-logout"
         />
+        </View>
       </Card>
 
       <ConfirmDialog

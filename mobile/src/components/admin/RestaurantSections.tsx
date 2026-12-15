@@ -640,7 +640,7 @@ export function PaymentMethodsSection({ restaurant }: { restaurant: Restaurant }
         control={control}
         name="zaadEnabled"
         render={({ field: { value, onChange } }) => (
-          <SwitchRow title="ZAAD" icon="phone-portrait-outline" value={value} onValueChange={onChange} testID="restaurant-zaad" />
+          <SwitchRow title="ZAAD" icon="wallet-outline" value={value} onValueChange={onChange} testID="restaurant-zaad" />
         )}
       />
       {zaadOn ? numberField('zaadNumber', 'ZAAD merchant number') : null}
@@ -648,7 +648,7 @@ export function PaymentMethodsSection({ restaurant }: { restaurant: Restaurant }
         control={control}
         name="edahabEnabled"
         render={({ field: { value, onChange } }) => (
-          <SwitchRow title="eDahab" icon="phone-portrait-outline" value={value} onValueChange={onChange} testID="restaurant-edahab" />
+          <SwitchRow title="eDahab" icon="wallet-outline" value={value} onValueChange={onChange} testID="restaurant-edahab" />
         )}
       />
       {edahabOn ? numberField('edahabNumber', 'eDahab merchant number') : null}

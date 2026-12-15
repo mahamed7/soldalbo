@@ -105,7 +105,7 @@ export default function Orders() {
 }
 
 const styles = StyleSheet.create({
-  top: { paddingHorizontal: layout.screenPadding, paddingTop: spacing.xs, paddingBottom: spacing.sm, gap: spacing.sm },
+  top: { paddingHorizontal: layout.screenPadding, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.sm },
   title: { ...typography.h1, color: colors.charcoal },
   list: { paddingHorizontal: layout.screenPadding, paddingTop: spacing.xs, paddingBottom: spacing.xl, flexGrow: 1 },
   separator: { height: layout.cardGap },

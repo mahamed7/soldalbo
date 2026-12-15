@@ -16,6 +16,7 @@
  */
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { colors, radius, spacing, typography } from '../../theme';
 import { useUploadImage } from '../../hooks/admin/useMenu';
@@ -104,14 +105,24 @@ export function ImagePickerField({
         accessibilityState={{ busy, disabled: busy }}
         style={({ pressed }) => [
           styles.frame,
-          { aspectRatio: aspect[0] / aspect[1] },
-          aspect[0] === aspect[1] && styles.square,
+          value ? { aspectRatio: aspect[0] / aspect[1] } : styles.empty,
+          value && aspect[0] === aspect[1] && styles.square,
+          !value && aspect[0] !== aspect[1] && { aspectRatio: aspect[0] / aspect[1], minHeight: 0 },
           message ? styles.frameError : null,
           pressed && styles.pressed,
         ]}
         testID={`${testID}-button`}
       >
-        <RemoteImage uri={value} icon={icon} rounded={radius.md} style={StyleSheet.absoluteFill} />
+        {value ? (
+          <RemoteImage uri={value} icon={icon} rounded={radius.md} style={StyleSheet.absoluteFill} />
+        ) : (
+          <View style={styles.emptyBody} pointerEvents="none">
+            <View style={styles.emptyIcon}>
+              <Ionicons name={icon} size={24} color={colors.primaryText} />
+            </View>
+            <Text style={styles.addLabel}>Add photo</Text>
+          </View>
+        )}
         {busy ? (
           <View style={styles.overlay}>
             <ActivityIndicator color={colors.white} />
@@ -119,12 +130,9 @@ export function ImagePickerField({
               Uploading{upload.progress > 0 ? ` ${Math.round(upload.progress * 100)}%` : '…'}
             </Text>
           </View>
-        ) : !value ? (
-          <View style={styles.hintBox} pointerEvents="none">
-            <Text style={styles.hint}>Tap to upload · JPEG, PNG or WebP, up to 3 MB</Text>
-          </View>
         ) : null}
       </Pressable>
+      {!value && !message ? <Text style={styles.hint}>JPEG, PNG or WebP, up to 3 MB</Text> : null}
       {message ? <Text style={styles.error}>{message}</Text> : null}
       {value && !busy ? (
         <View style={styles.actions}>
@@ -168,8 +176,18 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   overlayText: { ...typography.label, color: colors.white },
-  hintBox: { position: 'absolute', left: spacing.xs, right: spacing.xs, bottom: spacing.xs },
-  hint: { ...typography.label, color: colors.primaryText, textAlign: 'center' },
+  empty: { minHeight: 132, alignItems: 'center', justifyContent: 'center' },
+  emptyBody: { alignItems: 'center', gap: spacing.xs, padding: spacing.md },
+  emptyIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addLabel: { ...typography.bodyMedium, color: colors.primaryText },
+  hint: { ...typography.caption, color: colors.textSecondary },
   error: { ...typography.caption, color: colors.errorText },
   actions: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
 });

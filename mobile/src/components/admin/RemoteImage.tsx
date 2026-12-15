@@ -18,12 +18,13 @@ import { Image } from 'expo-image';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { assetUrl } from '../../api/client';
 import { colors, radius } from '../../theme';
-import type { IconName } from '../ui';
+import { PhotoPlaceholder, type IconName } from '../ui';
 
 export interface RemoteImageProps {
   uri?: string;
   size?: number;
   icon?: IconName;
+  label?: string;
   rounded?: number;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
@@ -34,6 +35,7 @@ export function RemoteImage({
   uri,
   size,
   icon = 'fast-food-outline',
+  label,
   rounded = radius.sm,
   style,
   accessibilityLabel,
@@ -61,7 +63,11 @@ export function RemoteImage({
         accessible={Boolean(accessibilityLabel)}
         accessibilityLabel={accessibilityLabel ? `${accessibilityLabel} (no image)` : undefined}
       >
-        <Ionicons name={icon} size={Math.min(32, Math.round((size ?? 64) * 0.4))} color={colors.primary} />
+        {label !== undefined ? (
+          <PhotoPlaceholder label={label} iconSize={Math.min(32, Math.round((size ?? 64) * 0.4))} />
+        ) : (
+          <Ionicons name={icon} size={Math.min(32, Math.round((size ?? 64) * 0.4))} color={colors.primary} />
+        )}
       </View>
     );
   }

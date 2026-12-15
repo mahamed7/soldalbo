@@ -80,14 +80,24 @@ export default function PaymentsScreen() {
           accessibilityLabel="Which payments"
           testID="payments-tab"
         />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          <Chip label="Any method" selected={!method} onPress={() => setMethod(undefined)} />
+        <View style={styles.wrapChips}>
+          <Chip
+            label="Any"
+            accessibilityLabel="Any method"
+            selected={!method}
+            onPress={() => setMethod(undefined)}
+          />
           {METHODS.map((m) => (
             <Chip key={m} label={PAYMENT_METHOD_LABEL[m]} selected={method === m} onPress={() => setMethod(m)} />
           ))}
-        </ScrollView>
+        </View>
         {tab === 'all' ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.bleed}
+            contentContainerStyle={styles.bleedChips}
+          >
             {STATUS_FILTERS.map((s) => (
               <Chip
                 key={s.label}
@@ -170,7 +180,10 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
     gap: spacing.sm,
   },
-  chips: { gap: spacing.xs, paddingVertical: spacing.xxs },
+  wrapChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  // Full-bleed scroller: chips scroll to the screen edge instead of stopping at the padding.
+  bleed: { marginHorizontal: -layout.screenPadding },
+  bleedChips: { gap: spacing.xs, paddingHorizontal: layout.screenPadding },
   pad: { paddingHorizontal: layout.screenPadding, paddingTop: spacing.sm },
   list: { padding: layout.screenPadding, paddingTop: spacing.xs, flexGrow: 1 },
   separator: { height: layout.cardGap },

@@ -270,14 +270,14 @@ function ComponentGallery() {
           <RadioCard
             title="ZAAD"
             description="You'll pay the restaurant's ZAAD merchant number after placing the order"
-            icon="phone-portrait-outline"
+            icon="wallet-outline"
             selected={method === 'zaad'}
             onPress={() => setMethod('zaad')}
           />
           <RadioCard
             title="eDahab"
             description="You'll pay the restaurant's eDahab merchant number after placing the order"
-            icon="phone-portrait-outline"
+            icon="wallet-outline"
             selected={method === 'edahab'}
             onPress={() => setMethod('edahab')}
           />

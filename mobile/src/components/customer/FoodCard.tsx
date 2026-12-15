@@ -53,7 +53,7 @@ export function FoodCard({ item, onPress, width = 160, testID }: FoodCardProps) 
       testID={testID}
     >
       <View>
-        <RemoteImage uri={item.imageUrl} icon="fast-food-outline" style={styles.image} />
+        <RemoteImage uri={item.imageUrl} label={item.name} style={styles.image} />
         {discount ? <Badge label={discount} color="primaryText" soft="primarySoft" dot={false} style={styles.badge} /> : null}
       </View>
       <View style={styles.body}>

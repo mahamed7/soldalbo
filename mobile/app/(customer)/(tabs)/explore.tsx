@@ -285,7 +285,7 @@ export default function Explore() {
 }
 
 const styles = StyleSheet.create({
-  top: { paddingHorizontal: layout.screenPadding, paddingTop: spacing.xs, paddingBottom: spacing.sm, gap: spacing.sm },
+  top: { paddingHorizontal: layout.screenPadding, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.sm },
   title: { ...typography.h1, color: colors.charcoal },
   header: { gap: spacing.sm, paddingBottom: spacing.sm },
   chips: { paddingHorizontal: layout.screenPadding, gap: spacing.xs, flexDirection: 'row' },

@@ -139,6 +139,16 @@ export default function OrderTracking() {
   const active = !isFinalStatus(order.status);
   const stopped = order.status === 'rejected' || order.status === 'cancelled';
   const detail = statusDetail(order);
+  // A wallet payment the customer still has to make (or send again).
+  const paymentStatus = order.payment?.status ?? order.paymentStatus;
+  const paymentDue =
+    active && order.paymentMethod !== 'cash' && (paymentStatus === 'pending' || paymentStatus === 'rejected');
+  const paymentCard = (
+    <Card style={styles.card}>
+      <Text style={styles.cardTitle}>{paymentDue ? 'Pay for your order' : 'Payment'}</Text>
+      <PaymentPanel order={order} />
+    </Card>
+  );
   const count = order.items.reduce((n, i) => n + i.quantity, 0);
 
   const onRefresh = async () => {
@@ -201,6 +211,9 @@ export default function OrderTracking() {
         ) : null}
       </Card>
 
+      {/* Money still to send comes before everything else. */}
+      {paymentDue ? paymentCard : null}
+
       {/* Progress */}
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Progress</Text>
@@ -211,15 +224,15 @@ export default function OrderTracking() {
       <Card style={styles.restaurantRow}>
         <Avatar name={order.restaurant.name} imageUrl={assetUrl(order.restaurant.logoUrl)} size={44} />
         <View style={styles.flex}>
-          <Text style={styles.cardTitle} numberOfLines={1}>
+          <Text style={styles.cardTitle} numberOfLines={2}>
             {order.restaurant.name}
           </Text>
-          <Text style={styles.caption}>Call if you need to change something</Text>
           {order.restaurant.phone ? (
             <Text style={styles.caption} selectable>
               {formatPhone(order.restaurant.phone)}
             </Text>
           ) : null}
+          {active ? <Text style={styles.caption}>Call to change your order</Text> : null}
         </View>
         {order.restaurant.phone ? (
           <IconButton
@@ -251,7 +264,9 @@ export default function OrderTracking() {
             {order.deliveryAddress.notes ? <Text style={styles.caption}>{order.deliveryAddress.notes}</Text> : null}
           </View>
         ) : (
-          <Text style={styles.body}>Collect your order from {order.restaurant.name}.</Text>
+          <Text style={styles.body}>
+            {active ? `Collect your order from ${order.restaurant.name}.` : `Pickup from ${order.restaurant.name}`}
+          </Text>
         )}
         <Text style={styles.caption}>
           Contact: {order.contact.name} · {formatPhone(order.contact.phone)}
@@ -292,11 +307,7 @@ export default function OrderTracking() {
         </View>
       </Card>
 
-      {/* Payment */}
-      <Card style={styles.card}>
-        <Text style={styles.cardTitle}>Payment</Text>
-        <PaymentPanel order={order} />
-      </Card>
+      {paymentDue ? null : paymentCard}
 
       {order.status === 'completed' ? <RatingCard order={order} /> : null}
 

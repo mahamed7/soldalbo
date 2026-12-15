@@ -55,7 +55,7 @@ export function FoodRow({ item, onPress, onAdd, addDisabled = false, testID }: F
             {unavailable ? <Badge label="Unavailable" dot={false} /> : null}
           </View>
         </View>
-        <RemoteImage uri={item.imageUrl} icon="fast-food-outline" style={styles.image} />
+        <RemoteImage uri={item.imageUrl} label={item.name} style={styles.image} />
       </Pressable>
       {onAdd && !unavailable ? (
         <Pressable

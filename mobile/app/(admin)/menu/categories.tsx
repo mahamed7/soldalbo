@@ -155,14 +155,15 @@ export default function CategoriesScreen() {
           message="Add one above, e.g. Main dishes, Breakfast, Drinks."
         />
       ) : (
-        <Card padding={0} style={styles.list}>
+        <Card padding={0}>
+          <View style={styles.list}>
           <Text style={styles.hint}>Customers see the categories in this order.</Text>
           {list.map((c, index) => (
             <View key={c.id}>
               {index > 0 ? <Divider /> : null}
               <View style={styles.row} testID={`category-${c.id}`}>
                 <View style={styles.flex}>
-                  <Text style={styles.name} numberOfLines={1}>
+                  <Text style={styles.name} numberOfLines={2}>
                     {c.name}
                   </Text>
                   <Text style={styles.count}>
@@ -200,6 +201,7 @@ export default function CategoriesScreen() {
               </View>
             </View>
           ))}
+          </View>
         </Card>
       )}
 

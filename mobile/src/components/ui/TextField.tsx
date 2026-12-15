@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   inputDisabled: {
-    color: colors.textMuted,
+    color: colors.textSecondary,
   },
   captionRow: {
     flexDirection: 'row',
@@ -233,15 +233,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   captionError: {
-    color: colors.error,
+    color: colors.errorText,
   },
   count: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: colors.textSecondary,
   },
   countInside: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: colors.textSecondary,
     alignSelf: 'flex-end',
     marginBottom: spacing.xs,
   },

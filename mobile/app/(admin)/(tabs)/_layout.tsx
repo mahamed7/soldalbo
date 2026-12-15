@@ -3,9 +3,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Tabs from 'expo-router/js-tabs';
 import type { ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePendingOrdersCount } from '../../../src/hooks/admin';
 import { colors, fonts, typography } from '../../../src/theme';
 import type { IconName } from '../../../src/components/ui';
+
+// Same height as the customer tab bar.
+const TAB_BAR_HEIGHT = 64;
 
 function icon(active: IconName, inactive: IconName) {
   return function TabIcon({ focused, color, size }: { focused: boolean; color: ColorValue; size: number }) {
@@ -14,6 +18,7 @@ function icon(active: IconName, inactive: IconName) {
 }
 
 export default function AdminTabsLayout() {
+  const insets = useSafeAreaInsets();
   const { data: pending } = usePendingOrdersCount();
 
   return (
@@ -25,6 +30,8 @@ export default function AdminTabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
+          height: TAB_BAR_HEIGHT + insets.bottom,
+          paddingTop: 6,
         },
         tabBarLabelStyle: { ...typography.label, fontFamily: fonts.medium },
         tabBarBadgeStyle: {

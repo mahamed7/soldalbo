@@ -8,6 +8,7 @@
  * | value     | string      | —              | Already formatted ("18", "$214.50"). |
  * | label     | string      | —              | "Today's orders". |
  * | note      | string      | —              | Small line under the label ("Needs action"). |
+ * | quietNote | boolean     | false          | Grey note instead of the tone colour. |
  * | tone      | 'primary' \| 'success' \| 'warning' \| 'info' \| 'error' | 'primary' | Icon circle and note colours. |
  * | onPress   | () => void  | —              | Makes the card a button. |
  * | testID    | string      | —              | |
@@ -32,12 +33,14 @@ export interface StatCardProps {
   value: string;
   label: string;
   note?: string;
+  /** Grey note instead of the tone colour (information, not a call to action). */
+  quietNote?: boolean;
   tone?: Tone;
   onPress?: () => void;
   testID?: string;
 }
 
-export function StatCard({ icon, value, label, note, tone = 'primary', onPress, testID }: StatCardProps) {
+export function StatCard({ icon, value, label, note, quietNote = false, tone = 'primary', onPress, testID }: StatCardProps) {
   const t = TONES[tone];
   return (
     <Card
@@ -56,7 +59,7 @@ export function StatCard({ icon, value, label, note, tone = 'primary', onPress, 
         {label}
       </Text>
       {note ? (
-        <Text style={[styles.note, { color: colors[t.text] }]} numberOfLines={2}>
+        <Text style={[styles.note, { color: quietNote ? colors.textSecondary : colors[t.text] }]} numberOfLines={2}>
           {note}
         </Text>
       ) : null}

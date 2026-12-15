@@ -11,6 +11,8 @@ export const colors = {
   background: '#FAFAF8',
   surface: '#FFFFFF',
   border: '#ECEAE6',
+  // Track of a switch that is off: darker than border so it shows on white cards.
+  switchOff: '#CFCBC4',
   white: '#FFFFFF',
   success: '#1F9D61',
   successSoft: '#E8F6EF',

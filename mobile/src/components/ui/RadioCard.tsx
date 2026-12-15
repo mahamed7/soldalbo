@@ -9,7 +9,7 @@
  * | description | string      | —       | caption under the title. |
  * | selected    | boolean     | —       | |
  * | onPress     | () => void  | —       | |
- * | icon        | IconName    | —       | Right-side icon (e.g. 'phone-portrait-outline', 'location-outline'). |
+ * | icon        | IconName    | —       | Right-side icon (e.g. 'wallet-outline', 'location-outline'). |
  * | disabled    | boolean     | false   | |
  * | children    | ReactNode   | —       | Extra content under the description (only shown when selected if `expandOnSelect`). |
  * | expandOnSelect | boolean  | false   | |

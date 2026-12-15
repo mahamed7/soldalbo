@@ -280,6 +280,6 @@ const styles = StyleSheet.create({
   card: { gap: spacing.md },
   label: { ...typography.label, color: colors.charcoal },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  dollar: { ...typography.bodyMedium, color: colors.textSecondary, marginLeft: spacing.sm },
+  dollar: { ...typography.bodyMedium, color: colors.textSecondary, marginRight: spacing.xs },
   error: { ...typography.caption, color: colors.errorText },
 });

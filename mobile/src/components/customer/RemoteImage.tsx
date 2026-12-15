@@ -1,11 +1,11 @@
 /**
  * RemoteImage — expo-image with a soft placeholder. Seeded restaurants and items have EMPTY image
- * URLs, so the placeholder (primarySoft box + Ionicon) shows whenever the url is empty or fails.
+ * URLs, so the placeholder (PhotoPlaceholder) shows whenever the url is empty or fails.
  *
  * | Prop               | Type                 | Default               | Notes |
  * |--------------------|----------------------|-----------------------|-------|
  * | uri                | string               | —                     | API path (/uploads/…) or absolute URL; wrapped with assetUrl(). |
- * | icon               | IconName             | 'restaurant-outline'  | Placeholder icon ('fast-food-outline' for dishes). |
+ * | label              | string               | —                     | Dish name or cuisines; picks the placeholder icon and tint. |
  * | iconSize           | number               | 28                    | |
  * | dimmed             | boolean              | false                 | Washed-out look for closed restaurants. |
  * | contentFit         | 'cover' \| 'contain' | 'cover'               | |
@@ -14,16 +14,15 @@
  * | testID             | string               | —                     | The placeholder gets `${testID}-placeholder`. |
  */
 import { useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { assetUrl } from '../../api/client';
 import { colors } from '../../theme';
-import type { IconName } from '../ui';
+import { PhotoPlaceholder } from '../ui';
 
 export interface RemoteImageProps {
   uri?: string;
-  icon?: IconName;
+  label?: string;
   iconSize?: number;
   dimmed?: boolean;
   contentFit?: 'cover' | 'contain';
@@ -34,7 +33,7 @@ export interface RemoteImageProps {
 
 export function RemoteImage({
   uri,
-  icon = 'restaurant-outline',
+  label,
   iconSize = 28,
   dimmed = false,
   contentFit = 'cover',
@@ -65,9 +64,11 @@ export function RemoteImage({
           accessible={false}
         />
       ) : (
-        <View style={styles.placeholder} testID={testID ? `${testID}-placeholder` : undefined}>
-          <Ionicons name={icon} size={iconSize} color={colors.primary} />
-        </View>
+        <PhotoPlaceholder
+          label={label}
+          iconSize={iconSize}
+          testID={testID ? `${testID}-placeholder` : undefined}
+        />
       )}
       {dimmed ? <View style={styles.dim} pointerEvents="none" /> : null}
     </View>
@@ -76,12 +77,6 @@ export function RemoteImage({
 
 const styles = StyleSheet.create({
   box: { overflow: 'hidden', backgroundColor: colors.primarySoft },
-  placeholder: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primarySoft,
-  },
   // A white wash reads as "greyed out" without a grayscale filter (not available on every platform).
   dim: { ...StyleSheet.absoluteFill, backgroundColor: colors.surface, opacity: 0.55 },
 });
