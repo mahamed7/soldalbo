@@ -10,52 +10,52 @@ For each route, record findings for layout/spacing, hierarchy/typography, colors
 
 | Route | Findings / changes / evidence | Status |
 | --- | --- | --- |
-| `app/index.tsx` | Opening the root route while signed out redirected to Welcome as expected. Signed-in role routing still needs a customer/admin session-restore check. | Reviewed |
-| `app/(auth)/welcome.tsx` | Replaced the oversized gradient/low-contrast utensil placeholder with a centered, brand-led light composition. Post-change 390×844 preview is visually balanced; navigation and small-screen scroll checks remain. | Implemented |
-| `app/(auth)/login.tsx` | At 390×844 preview, title, helper text, identifier/password fields, recovery link, primary action and register link are ordered clearly. Credential submission and keyboard behavior remain to verify. | Reviewed |
-| `app/(auth)/register.tsx` | All five fields and the submit action fit the 390×844 preview with a scrollable form. Empty submit showed inline name, phone, password and confirmation validation. Check keyboard scroll and success/duplicate states. | Reviewed |
-| `app/(auth)/admin-login.tsx` | Separate charcoal admin portal and centered form/card create clear role distinction; header, fields, action and return link are present. Role-specific submit and error checks pending. | Reviewed |
-| `app/(auth)/forgot-password.tsx` | Centered the one-field form within the 390×844 viewport; post-change screenshot is balanced. Empty submit shows “Enter your phone number or email.” Network/delivery states and keyboard behavior remain. | Implemented |
-| `app/(auth)/reset-password.tsx` | Missing-identifier route displays a clear “Start again” recovery state and action instead of a blank screen. Verify populated-code, keyboard and error states through the reset flow. | Reviewed |
-| `app/(customer)/(tabs)/home.tsx` | Customer login reaches Home with Amina's greeting, search, cuisine row, offer/restaurant sections and four-tab navigation visible in the 390×844 preview. Review scroll depth, card/image balance, retries and card actions next. | Reviewed |
-| `app/(customer)/(tabs)/explore.tsx` | At 390×844 preview, title, search, quick filters, cuisines, six restaurant cards and bottom tabs are present. With the live dataset, Open now changed the count from six to five; searching “pasta” returned one restaurant and three matching dishes after debounce. Refresh, pagination, empty/error states and phone keyboard remain. | Reviewed |
-| `app/(customer)/restaurant/[id].tsx` | Opened from the populated customer Home. At 390×844 the detail shows restaurant identity, open/closing status, delivery/minimum-order facts, description, four category tabs and menu rows. Add-to-cart, category scrolling, cover fallback and closed state remain to verify. | Reviewed |
-| `app/(customer)/food/[id].tsx` |  | Not reviewed |
-| `app/(customer)/cart.tsx` |  | Not reviewed |
-| `app/(customer)/checkout.tsx` |  | Not reviewed |
-| `app/(customer)/order/confirmation/[id].tsx` |  | Not reviewed |
-| `app/(customer)/order/[id].tsx` |  | Not reviewed |
-| `app/(customer)/(tabs)/orders.tsx` | Customer tab navigation opened Orders. The empty state reads “No active orders” and provides Browse restaurants; Active/Past tabs are present. Past orders, refresh, retry and browse action remain to verify. | Reviewed |
-| `app/(customer)/(tabs)/profile.tsx` | Opened through the customer tab. Live customer name, phone and email render; actions for edit profile, saved addresses, order history, password and logout are visible with contextual Help. Detail navigation and mutations remain to verify. | Reviewed |
-| `app/(customer)/profile/edit.tsx` | Opened from Profile; existing name, phone and optional email are prefilled, and unchanged values disable Save. Clearing name and pressing Save showed inline “Enter your full name”; the original local test value was restored without writing. Valid save, keyboard and narrower-device behavior remain. | Reviewed |
-| `app/(customer)/profile/password.tsx` | Opened from Profile. Current/new/confirm password fields, visibility toggles and 8+ character, letter and number requirements are visible. Empty submit shows “Enter your current password”, “Enter a password” and “Confirm your new password”; successful change, mismatch, wrong-current-password and keyboard remain untested. | Reviewed |
-| `app/(customer)/profile/addresses.tsx` | Opened from Profile; seeded default Home address displays district, landmark, street and delivery note, with Edit/Add/Delete controls. Add opens the form; delete confirmation and persisted edit remain to verify. | Reviewed |
-| `app/(customer)/profile/address-form.tsx` | Opened from Saved addresses. Label choices, all Borama districts, landmark, optional street/restaurant notes, default switch and submit are visible. Empty submit correctly shows “Choose a district” and “Add a landmark the driver can find”; valid save, keyboard and narrow-screen checks remain. | Reviewed |
+| `app/index.tsx` | Signed-out start opens Welcome. Restoring a saved session needs a phone: the web build keeps the session in memory only. | Reviewed |
+| `app/(auth)/welcome.tsx` | New brand panel with dish tiles; shorter on small phones so every action fits. Log in, Create account and admin links opened. | Tested and approved |
+| `app/(auth)/login.tsx` | Empty and wrong-password errors, successful login and the register/forgot links exercised. | Tested and approved |
+| `app/(auth)/register.tsx` | All inline errors, duplicate phone and a new account exercised; lands on Home with the customer's name. | Tested and approved |
+| `app/(auth)/admin-login.tsx` | Empty submit, a customer account being refused, admin sign-in and the back link exercised. | Tested and approved |
+| `app/(auth)/forgot-password.tsx` | Aligned with the other sign-in forms and reworded. Sends to the reset screen. | Tested and approved |
+| `app/(auth)/reset-password.tsx` | Reworded. Wrong code refused, right code accepted, login with the new password works. The code came from the development log: real SMS/email delivery is not connected. | Tested and approved |
+| `app/(customer)/(tabs)/home.tsx` | Dish and cover placeholders replaced with food icons. Search opens Explore; greeting and cards checked. | Tested and approved |
+| `app/(customer)/(tabs)/explore.tsx` | Search results, no-results state and offline view with saved data checked. | Tested and approved |
+| `app/(customer)/restaurant/[id].tsx` | Cut-off tile removed, fulfilment shown as text, closed state stated once. Add to cart, loading and server-error states checked. | Tested and approved |
+| `app/(customer)/food/[id].tsx` | Shorter header when there is no photo. Instructions, add to cart, loading and missing-dish states checked. | Tested and approved |
+| `app/(customer)/cart.tsx` | Instructions appear on the row; note, empty and closed-restaurant states checked; higher-contrast hints. | Tested and approved |
+| `app/(customer)/checkout.tsx` | Delivery note reads as full sentences. Delivery and pickup orders placed with ZAAD, eDahab and cash. | Tested and approved |
+| `app/(customer)/order/confirmation/[id].tsx` | Wallet and cash versions checked; reference sent from here; Track order works. | Tested and approved |
+| `app/(customer)/order/[id].tsx` | Payment comes first when money is due; calmer timeline; long restaurant names wrap. Reference, cancel, live status changes, rating and not-found checked. | Tested and approved |
+| `app/(customer)/(tabs)/orders.tsx` | Active list and offline state checked. Pull-to-refresh needs a phone. | Tested and approved |
+| `app/(customer)/(tabs)/profile.tsx` | Help is now a working row. Links and log out (with confirmation) checked. | Tested and approved |
+| `app/(customer)/profile/edit.tsx` | Name change saved and shown on Profile. Saving now returns safely even without a previous screen. | Tested and approved |
+| `app/(customer)/profile/password.tsx` | Wrong current password refused; change saved and login with it works. Safe return after saving. | Tested and approved |
+| `app/(customer)/profile/addresses.tsx` | Edit, set as default, delete with confirmation and offline state checked. | Tested and approved |
+| `app/(customer)/profile/address-form.tsx` | All districts visible without sideways scrolling. Validation, add and edit checked against the database. | Tested and approved |
 
 ## Restaurant-admin screens
 
 | Route | Findings / changes / evidence | Status |
 | --- | --- | --- |
-| `app/(admin)/(tabs)/dashboard.tsx` |  | Not reviewed |
-| `app/(admin)/(tabs)/order-queue.tsx` |  | Not reviewed |
-| `app/(admin)/orders/[id].tsx` |  | Not reviewed |
-| `app/(admin)/(tabs)/menu.tsx` |  | Not reviewed |
-| `app/(admin)/menu/new.tsx` |  | Not reviewed |
-| `app/(admin)/menu/[id].tsx` |  | Not reviewed |
-| `app/(admin)/menu/categories.tsx` |  | Not reviewed |
-| `app/(admin)/(tabs)/payments/index.tsx` |  | Not reviewed |
-| `app/(admin)/payments/[id].tsx` |  | Not reviewed |
-| `app/(admin)/restaurant.tsx` |  | Not reviewed |
-| `app/(admin)/customers/index.tsx` |  | Not reviewed |
-| `app/(admin)/customers/[id].tsx` |  | Not reviewed |
-| `app/(admin)/account.tsx` |  | Not reviewed |
-| `app/(admin)/(tabs)/more.tsx` |  | Not reviewed |
+| `app/(admin)/(tabs)/dashboard.tsx` | Two-by-two quick actions, clearer new-order notice. Accepting-orders switch turned off and on. | Tested and approved |
+| `app/(admin)/(tabs)/order-queue.tsx` | Card rebuilt so buttons are no longer nested. Accept with ready time done; reject with a reason submitted. | Tested and approved |
+| `app/(admin)/orders/[id].tsx` | Payment shown as label/value rows; order number stays on one line. Status moved on to Out for delivery. | Tested and approved |
+| `app/(admin)/(tabs)/menu.tsx` | Items grouped in cards. Search and availability switch checked. Very long names still shorten at 320 px. | Tested and approved |
+| `app/(admin)/menu/new.tsx` | New photo drop area. Validation, photo upload and save checked. Fixed: photo upload failed in the web version. | Tested and approved |
+| `app/(admin)/menu/[id].tsx` | Price edit saved; delete with confirmation removes the item. | Tested and approved |
+| `app/(admin)/menu/categories.tsx` | Add, rename and delete checked. Moving a category up and down checked. | Tested and approved |
+| `app/(admin)/payments/index.tsx` | Method chips fit; badges match the order. List to detail checked. | Tested and approved |
+| `app/(admin)/payments/[id].tsx` | Confirm and reject with a reason and Mark refunded all exercised. | Tested and approved |
+| `app/(admin)/restaurant.tsx` | Section chips jump to each part. Profile, hours, fulfilment and payment saves checked and restored. Logo upload saved; the cover uses the same uploader. | Tested and approved |
+| `app/(admin)/customers/index.tsx` | Names and details wrap. Layout and search checked. | Tested and approved |
+| `app/(admin)/customers/[id].tsx` | Short date and clearer totals. Layout and order history checked. Long emails shorten at 320 px. | Tested and approved |
+| `app/(admin)/account.tsx` | Name save and log out checked. Admin password change checked. | Tested and approved |
+| `app/(admin)/(tabs)/more.tsx` | Rows inset; layout checked at all three sizes. | Tested and approved |
 
 ## Development screen
 
 | Route | Findings / changes / evidence | Status |
 | --- | --- | --- |
-| `app/dev/components.tsx` |  | Not reviewed |
+| `app/dev/components.tsx` | Development only. Renders with the updated shared components. | Reviewed |
 
 ## Navigation and layout files
 
@@ -63,17 +63,20 @@ These are not standalone screens, but are included because they control safe are
 
 | File | Findings / changes / evidence | Status |
 | --- | --- | --- |
-| `app/_layout.tsx` |  | Not reviewed |
-| `app/(auth)/_layout.tsx` |  | Not reviewed |
-| `app/(customer)/_layout.tsx` |  | Not reviewed |
-| `app/(customer)/(tabs)/_layout.tsx` |  | Not reviewed |
-| `app/(admin)/_layout.tsx` |  | Not reviewed |
-| `app/(admin)/(tabs)/_layout.tsx` |  | Not reviewed |
+| `app/_layout.tsx` | Signed-out access to customer and admin routes is redirected. | Reviewed |
+| `app/(auth)/_layout.tsx` | Moves between sign-in screens checked. | Reviewed |
+| `app/(customer)/_layout.tsx` | Blocked after log out. | Reviewed |
+| `app/(customer)/(tabs)/_layout.tsx` | Tabs render at all three sizes. | Reviewed |
+| `app/(admin)/_layout.tsx` | Blocked after log out; customers cannot enter. | Reviewed |
+| `app/(admin)/(tabs)/_layout.tsx` | Tab bar height now follows the phone's safe area; not seen on a phone yet. | Implemented |
+
+## How this was checked (15-16 December 2026)
+
+Every screen was rendered in the running web version (Chrome) against a separate local review database, at 390x844, 320x640 and 430x932, and the listed actions were carried out through the interface. **Tested and approved** covers layout, spacing, typography, colors, components, navigation, responsiveness, functionality and visual finish in that version. It does not cover a physical phone.
 
 ## Summary
 
 - Discovered: **36 screen routes** and **6 navigation/layout files**.
-- Reviewed: **16** routes/files so far (including auth, customer Home/Explore, restaurant detail, Orders, Profile, addresses, profile edit and password). Most still need interaction and responsive follow-up.
-- Redesigned: **2** (Welcome and Forgot password; implementation/visual review done, broader acceptance pending).
-- Tested and approved: **0**.
-- Open work: review, implement, and verify every route; inspect small and large phone layouts; preserve and exercise existing workflows. The local browser preview is running at `http://localhost:8090` during this review.
+- Tested and approved: **34** screens. Reviewed only: **2** (app entry, development gallery).
+- Not verified anywhere: Android/iOS rendering, the on-screen keyboard, pull-to-refresh, phone dialer, session restore after closing the app, real SMS/email delivery.
+- Still open: there are no real food photos, so dishes and covers show icons until restaurants upload some.
