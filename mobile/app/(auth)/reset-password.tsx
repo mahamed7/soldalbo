@@ -27,14 +27,17 @@ import { formatPhone } from '../../src/utils/phone';
 const COPY = {
   title: 'Reset password',
   subtitle: (who: string) =>
-    `If an account exists for ${who}, we sent a 6-digit code to it. Enter it below with your new password.`,
+    `If an account exists for ${who} and reset delivery is configured, a 6-digit code is on its way. Enter it below with your new password.`,
+  developmentSubtitle: 'In this development environment, check the API server log for the 6-digit code. Enter it below with your new password.',
   code: '6-digit code',
   password: 'New password',
   confirm: 'Confirm new password',
   submit: 'Reset password',
   resendPrompt: "Didn't get a code?",
   resend: 'Send again',
-  resent: 'If an account exists, we sent a new 6-digit code',
+  resent: 'If an account exists and delivery is enabled, a new reset code will be sent.',
+  development: 'In this development environment, check the API server log for the new reset code.',
+  unavailable: 'Password reset messages are not configured right now. Try again later.',
   success: 'Password reset. Log in with your new password.',
   missingTitle: 'Start again',
   missingMessage: 'We need your phone number or email to reset your password.',
@@ -54,7 +57,7 @@ const schema = z
 type FormValues = z.infer<typeof schema>;
 
 export default function ResetPassword() {
-  const { identifier } = useLocalSearchParams<{ identifier?: string }>();
+  const { identifier, deliveryMode } = useLocalSearchParams<{ identifier?: string; deliveryMode?: string }>();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
@@ -109,8 +112,12 @@ export default function ResetPassword() {
     setFormError(null);
     setResending(true);
     try {
-      await authApi.forgotPassword(identifier);
-      toast.show(COPY.resent);
+      const result = await authApi.forgotPassword(identifier);
+      if (result.deliveryMode === 'unavailable') {
+        setFormError(COPY.unavailable);
+        return;
+      }
+      toast.show(result.deliveryMode === 'development-log' ? COPY.development : COPY.resent);
     } catch (err) {
       setFormError(applyServerError(err, setError, { fields: [] }));
     } finally {
@@ -126,7 +133,9 @@ export default function ResetPassword() {
         <Text style={styles.title} accessibilityRole="header">
           {COPY.title}
         </Text>
-        <Text style={styles.subtitle}>{COPY.subtitle(who)}</Text>
+        <Text style={styles.subtitle}>
+          {deliveryMode === 'development-log' ? COPY.developmentSubtitle : COPY.subtitle(who)}
+        </Text>
       </View>
 
       <View style={styles.form}>

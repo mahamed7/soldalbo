@@ -207,7 +207,7 @@ describe('password reset', () => {
   it('always answers 200, even for unknown accounts', async () => {
     const res = await api().post('/api/v1/auth/forgot-password').send({ identifier: '0639999998' });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ success: true, data: {} });
+    expect(res.body).toEqual({ success: true, data: { deliveryMode: 'test' } });
   });
 
   it('resets with the sent code, then revokes old sessions', async () => {
@@ -216,7 +216,8 @@ describe('password reset', () => {
       .post('/api/v1/auth/login')
       .send({ identifier: customer.phone, password: PASSWORD });
 
-    await api().post('/api/v1/auth/forgot-password').send({ identifier: customer.phone });
+    const forgot = await api().post('/api/v1/auth/forgot-password').send({ identifier: customer.phone });
+    expect(forgot.body.data).toEqual({ deliveryMode: 'test' });
     const { code } = sent[sent.length - 1].data;
     expect(code).toMatch(/^\d{6}$/);
 

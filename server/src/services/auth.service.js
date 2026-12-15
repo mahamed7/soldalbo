@@ -88,8 +88,10 @@ const hashCode = (userId, code) =>
 
 /** Always resolves the same way, whether or not the account exists (S-9). */
 async function forgotPassword({ identifier }) {
+  const notifier = getNotifier();
+  const deliveryMode = notifier.deliveryMode || 'sent';
   const user = await findByIdentifier(identifier);
-  if (!user || !user.isActive) return;
+  if (!user || !user.isActive || deliveryMode === 'unavailable') return { deliveryMode };
 
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
   await PasswordReset.updateMany({ user: user._id, usedAt: null }, { usedAt: new Date() });
@@ -99,11 +101,12 @@ async function forgotPassword({ identifier }) {
     expiresAt: new Date(Date.now() + RESET_CODE_MINUTES * 60 * 1000),
   });
 
-  await getNotifier().send({
+  await notifier.send({
     to: { phone: user.phone, email: user.email },
     template: 'password_reset_code',
     data: { name: user.name, code, minutes: RESET_CODE_MINUTES },
   });
+  return { deliveryMode };
 }
 
 async function resetPassword({ identifier, code, newPassword }) {

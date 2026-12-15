@@ -37,8 +37,7 @@ exports.logout = asyncHandler(async (req, res) => {
 });
 
 exports.forgotPassword = asyncHandler(async (req, res) => {
-  await auth.forgotPassword(req.body);
-  ok(res, {});
+  ok(res, await auth.forgotPassword(req.body));
 });
 
 exports.resetPassword = asyncHandler(async (req, res) => {

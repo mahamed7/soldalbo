@@ -1,11 +1,12 @@
 /**
  * Notifier interface (decision D-10, approved 2026-12-08).
  *
+ *   deliveryMode: 'sent' | 'development-log' | 'test' | 'unavailable'
  *   send({ to: { phone?, email? }, template: string, data: object }) => Promise<void>
  *
  * Templates in use: 'password_reset_code' { name, code, minutes }.
- * Development uses the console notifier. The project owner chooses SMS or email for
- * production and adds that adapter here; its credentials come from env, never from code.
+ * Development uses the console notifier. Production SMS/email delivery is not configured;
+ * the project owner chooses an adapter and keeps credentials in env, never in code.
  */
 const env = require('../../config/env');
 
