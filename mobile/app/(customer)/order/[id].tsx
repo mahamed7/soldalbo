@@ -215,13 +215,22 @@ export default function OrderTracking() {
             {order.restaurant.name}
           </Text>
           <Text style={styles.caption}>Call if you need to change something</Text>
+          {order.restaurant.phone ? (
+            <Text style={styles.caption} selectable>
+              {formatPhone(order.restaurant.phone)}
+            </Text>
+          ) : null}
         </View>
         {order.restaurant.phone ? (
           <IconButton
             icon="call-outline"
             color={colors.successText}
             background={colors.successSoft}
-            onPress={() => void Linking.openURL(`tel:${order.restaurant.phone}`).catch(() => {})}
+            onPress={() =>
+              void Linking.openURL(`tel:${order.restaurant.phone}`).catch(() =>
+                toast.error('Could not open the dialer. Use the restaurant number shown here.'),
+              )
+            }
             accessibilityLabel={`Call ${order.restaurant.name}, ${formatPhone(order.restaurant.phone)}`}
             testID="tracking-call"
           />

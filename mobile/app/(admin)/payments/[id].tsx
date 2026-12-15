@@ -243,8 +243,8 @@ export default function PaymentDetails() {
         title={`Confirm ${amount} received?`}
         message={
           p.method === 'cash'
-            ? `Only confirm if you have received ${amount} in cash. The customer is told the order is paid. ${MANUAL_CHECK_NOTE}`
-            : `Only confirm if reference ${p.transactionRef ?? ''} for ${amount} is in your ${method} merchant account. The customer is told the order is paid. ${MANUAL_CHECK_NOTE}`
+            ? `Only confirm if you have received ${amount} in cash. The payment will show as paid in the customer's order tracker. ${MANUAL_CHECK_NOTE}`
+            : `Only confirm if reference ${p.transactionRef ?? ''} for ${amount} is in your ${method} merchant account. The payment will show as paid in the customer's order tracker. ${MANUAL_CHECK_NOTE}`
         }
         confirmLabel="Yes, confirm"
         loading={actions.confirm.isPending}

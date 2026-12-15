@@ -50,7 +50,7 @@ type Busy = OrderActionKind | 'cancel' | null;
 
 const SUCCESS: Partial<Record<OrderActionKind, string>> = {
   start_preparing: 'Marked as preparing',
-  ready_for_pickup: 'Ready for pickup. The customer has been told.',
+  ready_for_pickup: 'Marked ready for pickup',
   out_for_delivery: 'Out for delivery',
   complete: 'Order completed',
 };
@@ -218,7 +218,11 @@ export default function OrderDetails() {
             color={colors.success}
             background={colors.successSoft}
             accessibilityLabel={`Call ${customerName}`}
-            onPress={() => Linking.openURL(`tel:${o.contact.phone}`).catch(() => {})}
+            onPress={() =>
+              void Linking.openURL(`tel:${o.contact.phone}`).catch(() =>
+                toast.error('Could not open the dialer. Use the customer number shown here.'),
+              )
+            }
           />
         </View>
         {o.customer?.id ? (

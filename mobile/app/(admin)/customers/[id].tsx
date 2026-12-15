@@ -15,6 +15,7 @@ import {
   LoadingState,
   Screen,
   SectionHeader,
+  useToast,
 } from '../../../src/components/ui';
 import { useCustomer } from '../../../src/hooks/admin';
 import { colors, layout, typography } from '../../../src/theme';
@@ -35,6 +36,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 export default function CustomerDetails() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
+  const toast = useToast();
   const customer = useCustomer(id);
   const [refreshing, setRefreshing] = useState(false);
   const header = <AppHeader variant="admin" safeTop title="Customer" />;
@@ -106,7 +108,11 @@ export default function CustomerDetails() {
             color={colors.success}
             background={colors.successSoft}
             accessibilityLabel={`Call ${d.customer.name}`}
-            onPress={() => Linking.openURL(`tel:${d.customer.phone}`).catch(() => {})}
+            onPress={() =>
+              void Linking.openURL(`tel:${d.customer.phone}`).catch(() =>
+                toast.error('Could not open the dialer. Use the customer number shown here.'),
+              )
+            }
           />
         </View>
       </Card>
