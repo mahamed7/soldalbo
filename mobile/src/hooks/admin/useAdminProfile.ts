@@ -10,14 +10,14 @@ export function useAdminProfile() {
 
 export function useUpdateAdminProfile() {
   const qc = useQueryClient();
-  const { refreshMe } = useAuth();
+  const { updateUser } = useAuth();
   return useMutation({
     mutationFn: (body: { name?: string; phone?: string; email?: string }) =>
       adminApi.updateProfile(body),
     onSuccess: (user) => {
       qc.setQueryData<AdminProfile>(adminKeys.profile(), (old) => (old ? { ...old, user } : old));
-      // The greeting on the dashboard reads the user from AuthContext.
-      refreshMe().catch(() => {});
+      // The dashboard greeting reads the user from AuthContext.
+      updateUser(user);
     },
   });
 }

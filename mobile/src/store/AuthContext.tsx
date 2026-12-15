@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { authApi } from '../api/auth';
 import { AppError, setSessionExpiredHandler } from '../api/client';
 import { tokenStore } from '../api/tokenStore';
-import type { AuthResult, RestaurantSummary, User } from '../types/api';
+import type { AuthResult, Restaurant, RestaurantSummary, User } from '../types/api';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
 
@@ -16,6 +16,8 @@ export interface AuthContextValue {
   register: (body: { name: string; phone: string; email?: string; password: string }) => Promise<User>;
   logout: () => Promise<void>;
   refreshMe: () => Promise<void>;
+  updateUser: (user: User) => void;
+  updateRestaurant: (restaurant: Restaurant) => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
@@ -39,6 +41,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(me.user);
     setRestaurant(me.restaurant ?? null);
     setStatus('signedIn');
+  }, []);
+
+  const updateUser = useCallback((next: User) => {
+    // A save that finishes after logout must not restore the old user.
+    setUser((current) => (current ? next : current));
+  }, []);
+
+  const updateRestaurant = useCallback((next: Restaurant) => {
+    const summary: RestaurantSummary = {
+      id: next.id,
+      name: next.name,
+      slug: next.slug,
+      coverImageUrl: next.coverImageUrl,
+      logoUrl: next.logoUrl,
+      cuisines: next.cuisines,
+      rating: next.rating,
+      avgPrepMinutes: next.avgPrepMinutes,
+      pickupEnabled: next.pickupEnabled,
+      deliveryEnabled: next.deliveryEnabled,
+      deliveryFeeCents: next.deliveryFeeCents,
+      isOpenNow: next.isOpenNow,
+      isFeatured: next.isFeatured,
+      address: { city: next.address.city, district: next.address.district },
+    };
+    setRestaurant((current) => (current ? summary : current));
   }, []);
 
   // Restore the session on app start.
@@ -86,8 +113,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signOutLocally();
       },
       refreshMe,
+      updateUser,
+      updateRestaurant,
     }),
-    [status, user, restaurant, accept, signOutLocally, refreshMe],
+    [status, user, restaurant, accept, signOutLocally, refreshMe, updateUser, updateRestaurant],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -13,13 +13,11 @@ export function useAddresses() {
   });
 }
 
-/** After any address change: refetch the list and the user (user.addresses). */
+/** After any address change: refetch the list, which is the source used by profile and checkout. */
 function useAddressesChanged() {
   const queryClient = useQueryClient();
-  const { refreshMe } = useAuth();
   return async () => {
     await queryClient.invalidateQueries({ queryKey: customerKeys.addresses() });
-    refreshMe().catch(() => {});
   };
 }
 
@@ -57,12 +55,10 @@ export function useDeleteAddress() {
 
 /** PATCH /me, then reloads the signed-in user so every screen shows the new details. */
 export function useUpdateProfile() {
-  const { refreshMe } = useAuth();
+  const { updateUser } = useAuth();
   return useMutation({
     mutationFn: (body: UpdateProfileBody) => profileApi.update(body),
-    onSuccess: async () => {
-      await refreshMe().catch(() => {});
-    },
+    onSuccess: updateUser,
   });
 }
 

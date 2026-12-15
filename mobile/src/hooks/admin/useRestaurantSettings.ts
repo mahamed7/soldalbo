@@ -17,12 +17,12 @@ export function useRestaurantSettings() {
 
 function useOnSaved() {
   const qc = useQueryClient();
-  const { refreshMe } = useAuth();
+  const { updateRestaurant } = useAuth();
   return (restaurant: Restaurant) => {
     qc.setQueryData(adminKeys.restaurant(), restaurant);
     void qc.invalidateQueries({ queryKey: adminKeys.profile() });
-    // The header and the role guard read the restaurant summary from AuthContext.
-    refreshMe().catch(() => {});
+    // Keep the header/role context in sync from the server's saved restaurant response.
+    updateRestaurant(restaurant);
   };
 }
 
