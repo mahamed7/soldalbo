@@ -9,8 +9,8 @@ async function main() {
   );
 
   const app = createApp();
-  const server = app.listen(env.PORT, () => {
-    console.log(`SoDalbo API listening on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV})`);
+  const server = app.listen(env.PORT, env.HOST, () => {
+    console.log(`SoDalbo API listening on ${env.HOST}:${env.PORT}/api/v1 (${env.NODE_ENV})`);
   });
 
   const shutdown = async (signal) => {
