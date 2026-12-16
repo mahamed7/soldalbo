@@ -54,6 +54,7 @@ export function resolveApiConfig({ envUrl, isDev, expoHost, platform }: ApiConfi
 export const apiConfig = resolveApiConfig({
   envUrl: process.env.EXPO_PUBLIC_API_URL,
   isDev: __DEV__,
-  expoHost: Constants.expoConfig?.hostUri,
+  // In a browser the page itself comes from that computer, so its address is the right one.
+  expoHost: Platform.OS === 'web' ? globalThis.location?.hostname : Constants.expoConfig?.hostUri,
   platform: Platform.OS,
 });
