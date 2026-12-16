@@ -3,6 +3,7 @@ const { dbIsUp } = require('../config/db');
 const { ok } = require('../utils/respond');
 const authenticate = require('../middleware/authenticate');
 const requireRole = require('../middleware/requireRole');
+const requireDb = require('../middleware/requireDb');
 
 const router = express.Router();
 const customerOnly = [authenticate, requireRole('customer')];
@@ -12,6 +13,7 @@ router.get('/health', (_req, res) => {
   ok(res, { status: up ? 'ok' : 'degraded', db: up ? 'up' : 'down' }, undefined, up ? 200 : 503);
 });
 
+router.use(requireDb);
 router.use('/auth', require('./auth.routes'));
 router.use('/webhooks', require('./webhook.routes'));
 router.use('/me', customerOnly, require('./profile.routes'));

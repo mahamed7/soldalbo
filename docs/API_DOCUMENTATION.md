@@ -38,6 +38,7 @@
 | 422 | `PAYMENT_NOT_CONFIRMED` | completing order without confirmed payment |
 | 429 | `RATE_LIMITED` | |
 | 500 | `INTERNAL_ERROR` | |
+| 503 | `SERVICE_UNAVAILABLE` | database not reachable; safe to try again |
 
 ### Shared response shapes
 ```ts

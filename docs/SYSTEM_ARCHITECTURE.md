@@ -278,7 +278,7 @@ PAYMENT_WEBHOOK_SECRET=
 ```
 `mobile/.env.example`:
 ```
-EXPO_PUBLIC_API_URL=http://192.168.x.x:4000
+EXPO_PUBLIC_API_URL=   # empty in development (found automatically); public https address in release builds
 ```
 `config/env.js` validates env with zod at boot and refuses to start in production with default secrets.
 
@@ -288,7 +288,7 @@ EXPO_PUBLIC_API_URL=http://192.168.x.x:4000
 |---|---|
 | S-1 | All input validated with zod; unknown fields stripped. |
 | S-2 | Passwords bcrypt-hashed; never returned; `passwordHash` has `select: false`. |
-| S-3 | Rate limits: `/auth/*` 10 req / 15 min / IP; forgot-password 5 / hour / identifier; global 300 / 15 min / IP. |
+| S-3 | Rate limits. Failed logins and reset codes: 10 / 15 min per account name and IP, 100 / 15 min per IP. Register: 30 / 15 min per IP. Session renewal: 30 / 15 min per session. Forgot-password: 5 / hour per account name. Everything: 600 / 15 min per signed-in account, or per IP when signed out (many phones share one IP on mobile networks). |
 | S-4 | Tenant isolation on every admin route (section 3). |
 | S-5 | Customers can only read/modify their own orders, addresses, payments. |
 | S-6 | Server-side price computation; quantities 1–50; max 30 lines per order. |

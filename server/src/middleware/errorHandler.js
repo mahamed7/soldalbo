@@ -29,6 +29,19 @@ function toApiError(err) {
     );
   }
 
+  // The database went away while the request was running.
+  if (
+    err instanceof mongoose.Error.MongooseServerSelectionError ||
+    [
+      'MongoServerSelectionError',
+      'MongoNetworkError',
+      'MongoNetworkTimeoutError',
+      'MongoNotConnectedError',
+    ].includes(err?.name)
+  ) {
+    return ApiError.unavailable();
+  }
+
   if (err instanceof multer.MulterError) {
     const message = err.code === 'LIMIT_FILE_SIZE' ? 'Image must be 3 MB or smaller' : err.message;
     return new ApiError(400, 'VALIDATION_ERROR', message);

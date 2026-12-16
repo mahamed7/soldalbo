@@ -35,6 +35,10 @@ class ApiError extends Error {
     return new ApiError(409, 'INVALID_STATUS_TRANSITION', message);
   }
 
+  static unavailable(message = 'The service is temporarily unavailable. Please try again soon.') {
+    return new ApiError(503, 'SERVICE_UNAVAILABLE', message);
+  }
+
   static unprocessable(code, message, details) {
     return new ApiError(422, code, message, details);
   }
