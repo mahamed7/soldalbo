@@ -24,6 +24,24 @@ Work through these phases in order. A phase is only accepted when its required r
 
 **Current starting point:** phase 1 has partial web-preview evidence; phases 2–5 have source and backend-test coverage but lack complete UI-to-database role-journey evidence. Phase 6 has no attached Android device. Third-party API selection remains deferred by the owner; automatic wallet verification and production password-reset delivery require provider decisions and credentials.
 
+## Integration run, 16 December 2026
+
+The web version of the app was run against the real server and a real MongoDB, and the stored records were read directly from the database. This replaces "pending" in the tables below for the steps listed here.
+
+| Area | Checked in the app and in the database |
+|---|---|
+| Sign-in | Register, login, wrong password, duplicate phone, customer refused in the admin portal, reset code, password change, logout, disabled account |
+| Session | Silent renewal after expiry; lost connection during renewal keeps the user signed in; logout ends the session on the server |
+| Ordering | Search, cart, checkout, double tap creates one order, lost answer and retry creates one order, server error shown |
+| Payment | Reference sent, rejected, sent again, confirmed, refunded; cash |
+| Order progress | Accept, prepare, deliver, complete, reject, cancel; the customer sees each change; rating |
+| Restaurant | Dish add with photo, edit, delete; category order; profile, delivery and payment settings; accepting orders |
+| Addresses | Add, edit, default, delete |
+| Permissions | Other customer, other restaurant, wrong role, no token and forged token are all refused |
+| Failures | Database stopped and server stopped while the app was open; recovery; data kept after a restart |
+
+Still open: every native-only check on a real phone or emulator (saved login after closing the app, photo picker, keyboard, back button, calls).
+
 ## Application entry and auth
 
 | Route | Acceptance actions and checks | Current evidence / status |

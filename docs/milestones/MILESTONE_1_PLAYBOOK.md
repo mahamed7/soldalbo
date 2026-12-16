@@ -103,7 +103,7 @@ The project folder is not a git repository yet. The owner creates the repo; noth
 The next group must be running and tested while the group before it presents. Setting up is not part of the 12 minutes.
 
 1. **Network.** The phone and the laptop must be on the same network. Classroom Wi-Fi often blocks device-to-device traffic, so the safest choice is the laptop joined to **a member's phone hotspot**.
-2. **Point the app at the laptop.** Set `mobile/.env` to `EXPO_PUBLIC_API_URL=http://<laptop IP on that network>:4000`. Find the IP with `ipconfig`; use the Wi-Fi adapter, not the VMware ones. Restart Expo after changing it.
+2. **Point the app at the laptop.** Leave `EXPO_PUBLIC_API_URL` empty in `mobile/.env`; the app finds the laptop by itself. If it does not connect, set `http://<laptop Wi-Fi IP from ipconfig>:4000` and restart Expo.
 3. **Start the server.** In `server`, run `npm start` and wait for `transactions on`.
 4. **Start the app.** In `mobile`, run `npx expo start` and scan the QR code with Expo Go.
 5. **Open the laptop tabs in order:** the Postman collection; Atlas *Browse Collections*; the GitHub repo *Insights → Contributors* page; `Button.tsx`.

@@ -113,12 +113,12 @@ The password is typed at a hidden prompt (or read from the ADMIN_PASSWORD enviro
 # mobile
 cd mobile
 npm install
-copy .env.example .env     # EXPO_PUBLIC_API_URL=http://<your-PC-LAN-IP>:4000
+copy .env.example .env     # leave EXPO_PUBLIC_API_URL empty: the address is found automatically
 npx expo start             # scan the QR code with Expo Go
 npm test                   # jest-expo unit tests
 ```
 
-Phone and PC must be on the same Wi-Fi; use the PC's LAN IP, not `localhost`. Take the **Wi-Fi** adapter's IPv4 address from `ipconfig`: the VMware adapters (192.168.146.x, 192.168.211.x on the owner's PC) are not reachable from a phone. The Wi-Fi address comes from DHCP, so if the app stops connecting, check whether it changed and update `mobile/.env`. Windows Firewall may ask to allow Node.js on private networks: allow it, or the phone cannot reach port 4000.
+Phone and PC must be on the same Wi-Fi. With `EXPO_PUBLIC_API_URL` empty, the app uses port 4000 on the same computer the QR code points to, so nothing needs changing when the PC's address changes. If the QR code shows a VMware address (192.168.146.x, 192.168.211.x on the owner's PC), a phone cannot reach it: disable those adapters, or set the **Wi-Fi** adapter's address from `ipconfig` in `mobile/.env`. Windows Firewall may ask to allow Node.js on private networks: allow it, or the phone cannot reach port 4000.
 
 **Transactions.** A plain local MongoDB is standalone, so it has no transactions. `config/db.js` detects this at boot ("standalone: ordered writes"). The order service then writes in order and deletes the order if creating its payment fails. Atlas, or a local single-node replica set, turns transactions on automatically. To set up a local replica set, add `replication: { replSetName: rs0 }` to `mongod.cfg`, restart the MongoDB service, run `rs.initiate()` once in mongosh, and add `?replicaSet=rs0` to MONGODB_URI.
 

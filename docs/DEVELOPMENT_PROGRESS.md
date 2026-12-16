@@ -43,7 +43,7 @@ Also: constants live in one `constants/index.js`, not five files. Tests live in 
 
 Notes and risks for the owner:
 - Local MongoDB is standalone, so it has no transactions. The order service (MA-06) will use ordered writes with a compensating delete, as SYSTEM_ARCHITECTURE §4 allows. Atlas or a replica set turns transactions on automatically (`config/db.js` detects it).
-- Rate limits are per IP, as S-3 says. Mobile carriers often put many phones behind one IP (CGNAT), so 10 auth requests per 15 min per IP may block real users in production. Revisit before launch.
+- ~~Rate limits are per IP~~ Changed 2026-12-16: signed-in people are counted by account and failed logins by account name and IP, because mobile carriers put many phones behind one IP (S-3).
 - `server/.env` was created on this PC with a random JWT secret and a random seed password. It is gitignored; read the password there. `mobile/.env` points at this PC's Wi-Fi address (192.168.11.98).
 - `create-admin` takes the password from the ADMIN_PASSWORD environment variable or a hidden prompt, never as an argument.
 - Payment provider code is untouched: the webhook returns 501 and `.env.example` has empty placeholders only.
@@ -149,6 +149,7 @@ Updated 2026-12-08 (evening) after checking the code and running the suites on t
 | 2026-12-08 | Build started: server foundation + auth, mobile scaffold | DEVELOPMENT_PROGRESS, INTEGRATION_GUIDE §7, PROJECT_MASTER |
 | 2026-12-08 | Orders, payments, catalog, admin API, E2E tests; customer and admin portals; NativeWind; Postman collection; Milestone 1 playbook, pitch and Q&A | API_DOCUMENTATION, DATABASE_SCHEMA, TESTING_REPORT, docs/milestones/ |
 | 2026-12-08 | Launch city changed to Borama (D-21); task tracker and milestone tables brought up to date; course milestone table and "What is left" list added | DEVELOPMENT_PROGRESS, API_DOCUMENTATION, DATABASE_SCHEMA, PROJECT_MASTER, UI_UX_GUIDE, milestone docs, README |
+| 2026-12-16 | Frontend and backend integration check: one server-address setting, sessions survive connection and server errors, clear answer when the database is down, rate limits per account | API_DOCUMENTATION, SYSTEM_ARCHITECTURE, INTEGRATION_GUIDE, DEPLOYMENT, Milestone 1 playbook |
 
 ## Open questions for the owner
 
@@ -157,4 +158,4 @@ Updated 2026-12-08 (evening) after checking the code and running the suites on t
 3. **Third-party API for the course (Milestone 3, 30 Dec):** which service did the group name at the 2 Dec briefing? It must be called through our server with its key in `server/.env`.
 4. Install `expo-clipboard` (copy merchant number / reference) and a time picker for opening hours?
 5. **Changing a password:** should it log out the user's other devices? `resetPassword` already does; `changePassword` does not, because revoking everything would also log out the current device.
-6. **Login rate limits:** they count per IP. Mobile networks often put many phones behind one IP (CGNAT), so real users could be blocked. Raise the limit or count per account before launch?
+6. ~~Login rate limits~~ Changed 2026-12-16: counted per account (S-3).
