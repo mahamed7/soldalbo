@@ -78,8 +78,13 @@ export function useSubmitPaymentReference(id: string) {
 
 export function useRateOrder(id: string) {
   const store = useStoreOrder();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (rating: number) => ordersApi.rate(id, rating),
-    onSuccess: store,
+    onSuccess: (order) => {
+      store(order);
+      // The restaurant's average changed too.
+      void queryClient.invalidateQueries({ queryKey: customerKeys.catalog });
+    },
   });
 }

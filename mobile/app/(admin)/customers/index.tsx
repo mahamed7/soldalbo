@@ -48,6 +48,7 @@ export default function CustomersScreen() {
           value={query}
           onChangeText={setQuery}
           placeholder="Search name or phone"
+          maxLength={60}
           testID="customers-search"
         />
       </View>

@@ -16,6 +16,8 @@ import {
 import { AuthProvider } from '../src/store/AuthContext';
 import { CartProvider } from '../src/store/CartContext';
 import { ToastProvider } from '../src/components/ui/ToastProvider';
+import { ApiConfigErrorScreen } from '../src/components/ApiConfigErrorScreen';
+import { apiConfig } from '../src/config/api';
 import { MAX_FONT_SCALE, colors } from '../src/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -45,6 +47,9 @@ export default function RootLayout() {
   }, [fontsLoaded, fontError]);
 
   if (!fontsLoaded && !fontError) return null;
+
+  // Without a server address nothing can work, so say so instead of failing on every screen.
+  if (apiConfig.error) return <ApiConfigErrorScreen message={apiConfig.error} />;
 
   return (
     <SafeAreaProvider>

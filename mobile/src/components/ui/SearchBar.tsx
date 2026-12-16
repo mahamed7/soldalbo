@@ -9,6 +9,7 @@
  * | onSubmit        | (text: string) => void    | —                                | Keyboard "search" key. |
  * | onClear         | () => void                | onChangeText('')                 | Clear (✕) button, shown when value is not empty. |
  * | onPress         | () => void                | —                                | Read-only mode: the bar is one button (Home → Explore). |
+ * | maxLength       | number                    | 100                              | Keep at or below the server's limit for the endpoint. |
  * | autoFocus       | boolean                   | false                            | |
  * | ref             | Ref<TextInputInstance>            | —                                | |
  * | style           | StyleProp<ViewStyle>      | —                                | |
@@ -35,6 +36,7 @@ export interface SearchBarProps {
   onSubmit?: (text: string) => void;
   onClear?: () => void;
   onPress?: () => void;
+  maxLength?: number;
   autoFocus?: boolean;
   ref?: Ref<TextInputInstance>;
   style?: StyleProp<ViewStyle>;
@@ -48,6 +50,7 @@ export function SearchBar({
   onSubmit,
   onClear,
   onPress,
+  maxLength = 100,
   autoFocus,
   ref,
   style,
@@ -76,6 +79,7 @@ export function SearchBar({
     <View style={[styles.bar, style]} testID={testID}>
       {icon}
       <TextInput
+        maxLength={maxLength}
         ref={ref}
         value={value}
         onChangeText={onChangeText}

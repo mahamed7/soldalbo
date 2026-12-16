@@ -1,9 +1,9 @@
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import type { ApiErrorDetail, ApiFailure, ApiMeta, ApiSuccess } from '../types/api';
+import { apiConfig } from '../config/api';
 import { tokenStore } from './tokenStore';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
-export const API_ORIGIN = API_URL.replace(/\/$/, '');
+export const API_ORIGIN = apiConfig.origin;
 
 /** Image URLs from the API are relative (/uploads/abc.webp); make them absolute. */
 export const assetUrl = (path?: string) =>
@@ -43,6 +43,7 @@ export const setSessionExpiredHandler = (fn: () => void) => {
 // One refresh at a time; requests that fail meanwhile wait for it.
 let refreshing: Promise<string | null> | null = null;
 
+/** null = the server ended this session. Throws when the server could not answer. */
 async function refreshAccessToken(): Promise<string | null> {
   const refreshToken = tokenStore.getRefresh();
   if (!refreshToken) return null;
@@ -52,10 +53,15 @@ async function refreshAccessToken(): Promise<string | null> {
       { refreshToken },
       { timeout: 15_000 },
     );
+    // Logged out (or in as someone else) while this was running: do not bring the old session back.
+    if (tokenStore.getRefresh() !== refreshToken) return null;
     await tokenStore.set(res.data.data);
     return res.data.data.accessToken;
-  } catch {
-    return null;
+  } catch (err) {
+    const failure = err as AxiosError<ApiFailure>;
+    if (failure.response?.status === 401) return null;
+    // No connection, a busy server or a server error says nothing about the session: keep it.
+    throw toAppError(failure);
   }
 }
 
@@ -63,14 +69,34 @@ http.interceptors.response.use(undefined, async (error: AxiosError<ApiFailure>) 
   const original = error.config as (InternalAxiosRequestConfig & { _retried?: boolean }) | undefined;
   const code = error.response?.data?.error?.code;
 
+  const sentToken = original?.headers?.Authorization;
+
   if (error.response?.status === 401 && code === 'TOKEN_EXPIRED' && original && !original._retried) {
     original._retried = true;
-    refreshing = refreshing ?? refreshAccessToken().finally(() => (refreshing = null));
-    const token = await refreshing;
+    const current = tokenStore.getAccess();
+    // Another request may already have renewed the session while this one was on its way.
+    const token =
+      current && sentToken !== `Bearer ${current}`
+        ? current
+        : await (refreshing = refreshing ?? refreshAccessToken().finally(() => (refreshing = null)));
     if (token) {
       original.headers.Authorization = `Bearer ${token}`;
+      // Renewing replaced the refresh token, so logout must end the new one.
+      if (original.url === '/auth/logout') original.data = { refreshToken: tokenStore.getRefresh() };
       return http(original);
     }
+    if (tokenStore.getAccess() === current) {
+      await tokenStore.clear();
+      onSessionExpired();
+    }
+  } else if (
+    // The account was disabled or the token is no longer accepted. A wrong password on the login
+    // screens is also a 401, but carries INVALID_CREDENTIALS.
+    error.response?.status === 401 &&
+    code === 'UNAUTHENTICATED' &&
+    sentToken &&
+    sentToken === `Bearer ${tokenStore.getAccess()}`
+  ) {
     await tokenStore.clear();
     onSessionExpired();
   }

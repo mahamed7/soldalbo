@@ -131,6 +131,11 @@ export default function CustomerDetails() {
 
       <View className="gap-3">
         <SectionHeader title="Order history" />
+        {d.orders.length > 0 && d.orders.length < stats.orderCount ? (
+          <Text style={[typography.caption, { color: colors.textSecondary }]}>
+            Showing the latest {d.orders.length} of {stats.orderCount} orders
+          </Text>
+        ) : null}
         {d.orders.length === 0 ? (
           <EmptyState icon="receipt-outline" title="No orders" message="This customer has no orders here." />
         ) : (

@@ -5,12 +5,17 @@ import { AppError, setSessionExpiredHandler } from '../api/client';
 import { tokenStore } from '../api/tokenStore';
 import type { AuthResult, Restaurant, RestaurantSummary, User } from '../types/api';
 
-type Status = 'loading' | 'signedOut' | 'signedIn';
+/** 'unreachable': a saved session exists, but the server could not be asked about it. */
+type Status = 'loading' | 'signedOut' | 'signedIn' | 'unreachable';
 
 export interface AuthContextValue {
   status: Status;
   user: User | null;
   restaurant: RestaurantSummary | null;
+  /** Why the saved session could not be checked (status 'unreachable'). */
+  restoreError: Error | null;
+  /** Checks the saved session again. */
+  retryRestore: () => Promise<void>;
   login: (identifier: string, password: string) => Promise<User>;
   adminLogin: (identifier: string, password: string) => Promise<User>;
   register: (body: { name: string; phone: string; email?: string; password: string }) => Promise<User>;
@@ -27,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [user, setUser] = useState<User | null>(null);
   const [restaurant, setRestaurant] = useState<RestaurantSummary | null>(null);
+  const [restoreError, setRestoreError] = useState<Error | null>(null);
 
   const signOutLocally = useCallback(async () => {
     await tokenStore.clear();
@@ -68,23 +74,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRestaurant((current) => (current ? summary : current));
   }, []);
 
+  const restore = useCallback(async () => {
+    const { refreshToken } = await tokenStore.load();
+    if (!refreshToken) return setStatus('signedOut');
+    try {
+      await refreshMe();
+      setRestoreError(null);
+    } catch (err) {
+      // Only the server saying "no" ends a session. Offline or a server error keeps it.
+      if (err instanceof AppError && err.status === 401) return signOutLocally();
+      setRestoreError(err instanceof Error ? err : new Error('Something went wrong. Please try again.'));
+      setStatus('unreachable');
+    }
+  }, [refreshMe, signOutLocally]);
+
   // Restore the session on app start.
   useEffect(() => {
     setSessionExpiredHandler(() => {
       void signOutLocally();
     });
+    // Unreadable secure storage must not leave the app on the loading screen.
     (async () => {
-      const { refreshToken } = await tokenStore.load();
-      if (!refreshToken) return setStatus('signedOut');
       try {
-        await refreshMe();
-      } catch (err) {
-        // Offline: show Welcome but keep the stored tokens, so the next start can restore the session.
-        if (err instanceof AppError && err.status === 0) return setStatus('signedOut');
-        await signOutLocally();
+        await restore();
+      } catch {
+        setStatus('signedOut');
       }
     })();
-  }, [refreshMe, signOutLocally]);
+  }, [restore, signOutLocally]);
 
   const accept = useCallback(async (result: AuthResult) => {
     await tokenStore.set(result);
@@ -99,6 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       user,
       restaurant,
+      restoreError,
+      retryRestore: restore,
       login: async (identifier, password) => accept(await authApi.login({ identifier, password })),
       adminLogin: async (identifier, password) =>
         accept(await authApi.adminLogin({ identifier, password })),
@@ -116,7 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateUser,
       updateRestaurant,
     }),
-    [status, user, restaurant, accept, signOutLocally, refreshMe, updateUser, updateRestaurant],
+    [status, user, restaurant, restoreError, restore, accept, signOutLocally, refreshMe, updateUser, updateRestaurant],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

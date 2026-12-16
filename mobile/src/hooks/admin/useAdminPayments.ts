@@ -44,11 +44,15 @@ export function usePaymentsToVerifyCount() {
   });
 }
 
+/** Polls like the order screens: the customer can send a new reference while this one is open. */
 export function useAdminPayment(id: string) {
+  const refetchInterval = useFocusPolling(POLL.adminOrders);
   return useQuery({
     queryKey: adminKeys.payment(id),
     queryFn: () => adminPaymentsApi.get(id),
     enabled: Boolean(id),
+    staleTime: 5_000,
+    refetchInterval,
   });
 }
 

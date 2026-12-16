@@ -126,6 +126,7 @@ export default function OrdersScreen() {
           value={query}
           onChangeText={setQuery}
           placeholder="Search order number or phone"
+          maxLength={40}
           testID="orders-search"
         />
         <ScrollView
