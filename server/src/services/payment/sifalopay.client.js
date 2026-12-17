@@ -18,6 +18,8 @@ const VERIFY_TIMEOUT_MS = 20_000;
 
 const GATEWAYS = { zaad: 'waafi', edahab: 'edahab' };
 const DECLINED = 'The payment was declined or not approved.';
+const OFFLINE =
+  'We could not reach the payment service. You were not charged. Please try again in a moment.';
 const NO_BALANCE = 'There is not enough money in this wallet.';
 
 const isConfigured = () =>
@@ -39,6 +41,18 @@ async function post(path, body, { auth = false, timeout }) {
   return res.json();
 }
 
+/**
+ * True only when no connection was ever made, so the request cannot have arrived. A connection
+ * that was made and then lost is different: the charge may have gone through.
+ */
+function neverConnected(err) {
+  const cause = err?.cause;
+  const refused = ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'UND_ERR_CONNECT_TIMEOUT'];
+  if (refused.includes(cause?.code)) return true;
+  const tries = cause?.errors?.length ? cause.errors : [cause];
+  return tries.every((e) => e?.syscall === 'connect');
+}
+
 const declineReason = (code) => (code === '604' ? NO_BALANCE : DECLINED);
 
 /** Asks the customer's wallet for the money. Must be called once per orderRef. */
@@ -56,7 +70,8 @@ async function charge({ method, phone, amountCents, orderRef }) {
       },
       { auth: true, timeout: CHARGE_TIMEOUT_MS },
     );
-  } catch {
+  } catch (err) {
+    if (neverConnected(err)) return { outcome: 'failed', reason: OFFLINE };
     return { outcome: 'unknown' };
   }
   const code = String(data?.code);

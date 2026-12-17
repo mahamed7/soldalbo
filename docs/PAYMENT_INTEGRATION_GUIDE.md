@@ -30,6 +30,7 @@ pending / rejected ─customer taps Pay─▶ processing ─▶ confirmed
 ```
 
 - Only SifaloPay's verify answer (`success`, 601, right amount and currency) confirms a payment.
+- If the server cannot connect to SifaloPay (no internet, or their service is down), the customer is told at once, was not charged, and can try again. A connection lost after it was made stays `processing`, because the money may have moved.
 - `processing` blocks a second charge and blocks the customer from cancelling.
 - The server checks open payments every 5 seconds, also after a restart.
 - The webhook is optional: `POST /api/v1/webhooks/payments/sifalopay`, with the portal's signing secret in `SIFALO_WEBHOOK_SECRET`. It needs a public https address and only triggers a check.

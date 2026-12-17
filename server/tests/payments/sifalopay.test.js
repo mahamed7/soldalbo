@@ -74,6 +74,13 @@ const settled = async (n = 2) => {
   await new Promise((r) => setTimeout(r, 100));
 };
 
+async function closedAddress() {
+  const gone = createFakeSifalo();
+  const port = await gone.listen();
+  await gone.close();
+  return `http://127.0.0.1:${port}/gateway`;
+}
+
 describe('paying in the app with SifaloPay', () => {
   it('charges the right wallet and amount, then marks the order paid', async () => {
     const { order, customer } = await newOrder();
@@ -140,6 +147,23 @@ describe('paying in the app with SifaloPay', () => {
   it('finds the payment again when the answer to the charge was lost', async () => {
     const { order, customer } = await newOrder();
     await pay(customer, order, '0635555555');
+    await until(customer, order, 'confirmed');
+    expect(fake.charges()).toHaveLength(1);
+  });
+
+  it.each([
+    ['there is no internet', async () => 'http://sifalo.invalid/gateway'],
+    ['the service is down', closedAddress],
+  ])('says so at once when %s, and lets the customer try again', async (_why, address) => {
+    const { order, customer } = await newOrder();
+    const working = env.sifaloGatewayUrl;
+    env.sifaloGatewayUrl = await address();
+    await pay(customer, order, '0631111111');
+    const failed = await until(customer, order, 'rejected');
+    expect(failed.payment.rejectionReason).toMatch(/could not reach.*not charged/);
+
+    env.sifaloGatewayUrl = working;
+    expect((await pay(customer, order, '0631111111')).status).toBe(200);
     await until(customer, order, 'confirmed');
     expect(fake.charges()).toHaveLength(1);
   });
