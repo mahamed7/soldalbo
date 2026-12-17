@@ -118,6 +118,7 @@ Inactive restaurants and deleted items return 404.
 | GET | `/orders/:id` | — | `Order` |
 | POST | `/orders/:id/cancel` | `{ reason? }` | `Order` — only when `pending` |
 | POST | `/orders/:id/payment-reference` | `{ transactionRef, payerPhone }` | `Order` — payment → `submitted`; allowed when payment `pending`/`rejected`, method zaad/edahab, order not rejected/cancelled |
+| POST | `/orders/:id/pay` | `{ payerPhone }` | `Order` — only when `payment.payInApp` is true (SifaloPay). Payment → `processing`; poll the order for `confirmed`, `rejected` or `submitted`. 409 while a payment is already running |
 | POST | `/orders/:id/rating` | `{ rating: 1–5 }` | `Order` — only `completed`, once |
 
 **POST /orders body**

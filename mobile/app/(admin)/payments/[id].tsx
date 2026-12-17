@@ -231,7 +231,11 @@ export default function PaymentDetails() {
       {canReview ? (
         <Banner
           tone="warning"
-          message={`Check your ${method} merchant account for this reference before confirming. ${MANUAL_CHECK_NOTE}`}
+          message={
+            p.payInApp
+              ? `SifaloPay could not confirm this payment automatically. Look up the reference in the SifaloPay business portal first.`
+              : `Check your ${method} merchant account for this reference before confirming. ${MANUAL_CHECK_NOTE}`
+          }
           testID="payment-guidance"
         />
       ) : canConfirmCash ? (
@@ -239,7 +243,11 @@ export default function PaymentDetails() {
       ) : canRefund ? (
         <Banner
           tone="info"
-          message="Refund the customer outside the app first, then mark the payment refunded here."
+          message={
+            p.payInApp
+              ? 'Refund the customer in the SifaloPay business portal first, then mark the payment refunded here.'
+              : 'Refund the customer outside the app first, then mark the payment refunded here.'
+          }
         />
       ) : null}
 
@@ -249,7 +257,7 @@ export default function PaymentDetails() {
         message={
           p.method === 'cash'
             ? `Only confirm if you have received ${amount} in cash. The payment will show as paid in the customer's order tracker. ${MANUAL_CHECK_NOTE}`
-            : `Only confirm if reference ${p.transactionRef ?? ''} for ${amount} is in your ${method} merchant account. The payment will show as paid in the customer's order tracker. ${MANUAL_CHECK_NOTE}`
+            : `Only confirm if reference ${p.transactionRef ?? ''} for ${amount} is in your ${p.payInApp ? 'SifaloPay' : method} merchant account. The payment will show as paid in the customer's order tracker. ${MANUAL_CHECK_NOTE}`
         }
         confirmLabel="Yes, confirm"
         loading={actions.confirm.isPending}

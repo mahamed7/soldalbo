@@ -14,3 +14,14 @@ if (!process.env.MONGOMS_SYSTEM_BINARY && fs.existsSync(windowsMongod)) {
   process.env.MONGOMS_SYSTEM_BINARY = windowsMongod;
   process.env.MONGOMS_VERSION = '8.3.2';
 }
+
+// Tests never use real payment credentials from .env.
+for (const key of [
+  'SIFALO_API_USER',
+  'SIFALO_API_KEY',
+  'SIFALO_WEBHOOK_SECRET',
+  'SIFALO_TEST_URL',
+]) {
+  process.env[key] = '';
+}
+process.env.SIFALO_MODE = 'staging';

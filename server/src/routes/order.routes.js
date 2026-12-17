@@ -1,6 +1,7 @@
 const express = require('express');
 const validate = require('../middleware/validate');
 const schemas = require('../validators/order.schemas');
+const { payLimiter } = require('../middleware/rateLimits');
 const c = require('../controllers/order.controller');
 
 // Owner: Main Agent (MA-06/07). Mounted at /orders; customer auth applied at the mount.
@@ -15,6 +16,7 @@ router.post(
   validate({ body: schemas.paymentReference }),
   c.paymentReference,
 );
+router.post('/:id/pay', payLimiter, validate({ body: schemas.pay }), c.pay);
 router.post('/:id/rating', validate({ body: schemas.rating }), c.rate);
 
 module.exports = router;

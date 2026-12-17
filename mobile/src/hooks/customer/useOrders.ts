@@ -6,6 +6,7 @@ import type { Order } from '../../types/api';
 import { customerKeys } from './keys';
 
 const PAGE_SIZE = 20;
+const PAYMENT_POLL = 3_000;
 
 /**
  * My orders, Active or Past, paged. `poll` (ms) refetches while set — pass it only while the screen
@@ -34,6 +35,8 @@ export function useOrder(id: string | undefined, { poll = false }: { poll?: bool
     enabled: Boolean(id),
     staleTime: 5_000,
     refetchInterval: (query) => {
+      // The customer is approving the payment on their phone: every screen shows the result.
+      if (query.state.data?.paymentStatus === 'processing') return PAYMENT_POLL;
       if (!poll) return false;
       const status = query.state.data?.status;
       return status && isFinalStatus(status) ? false : POLL.customerTracking;
@@ -72,6 +75,14 @@ export function useSubmitPaymentReference(id: string) {
   return useMutation({
     mutationFn: (body: { transactionRef: string; payerPhone: string }) =>
       ordersApi.submitPaymentReference(id, body),
+    onSuccess: store,
+  });
+}
+
+export function usePayInApp(id: string) {
+  const store = useStoreOrder();
+  return useMutation({
+    mutationFn: (body: { payerPhone: string }) => ordersApi.pay(id, body),
     onSuccess: store,
   });
 }

@@ -128,6 +128,8 @@ export interface Payment {
   reviewedAt?: string;
   rejectionReason?: string;
   merchantNumber?: string;
+  /** The customer pays inside the app (SifaloPay) instead of sending a reference. */
+  payInApp?: boolean;
   attempts?: {
     transactionRef: string;
     payerPhone: string;

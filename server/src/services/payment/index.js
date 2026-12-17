@@ -1,23 +1,16 @@
 const env = require('../../config/env');
 const { assertProvider } = require('./PaymentProvider');
 
-let provider;
+const load = {
+  manual: () => require('./manual.provider'),
+  mock: () => require('./mock.provider'),
+  sifalopay: () => require('./sifalopay.provider'),
+};
 
-/** The active provider, chosen by PAYMENT_PROVIDER (manual by default). */
-function getProvider() {
-  if (provider) return provider;
-  switch (env.PAYMENT_PROVIDER) {
-    case 'manual':
-      provider = require('./manual.provider');
-      break;
-    case 'mock':
-      provider = require('./mock.provider');
-      break;
-    default:
-      // A real adapter is added by the project owner (PAYMENT_INTEGRATION_GUIDE §6).
-      throw new Error(`Payment provider "${env.PAYMENT_PROVIDER}" is not installed`);
-  }
-  return assertProvider(provider);
+/** New payments use PAYMENT_PROVIDER (manual by default). Pass an id for an existing payment. */
+function getProvider(id = env.PAYMENT_PROVIDER) {
+  if (!load[id]) throw new Error(`Payment provider "${id}" is not installed`);
+  return assertProvider(load[id]());
 }
 
 module.exports = { getProvider };

@@ -1,14 +1,20 @@
 const express = require('express');
+const ApiError = require('../utils/ApiError');
+const asyncHandler = require('../utils/asyncHandler');
+const { getProvider } = require('../services/payment');
 
 const router = express.Router();
 
-// Placeholder until the project owner configures a payment provider.
-// Contract: docs/PAYMENT_INTEGRATION_GUIDE.md. No credentials live in this code.
-router.post('/payments/:provider', (_req, res) => {
-  res.status(501).json({
-    success: false,
-    error: { code: 'NOT_IMPLEMENTED', message: 'Payment webhooks are not configured' },
-  });
-});
+// Contract: docs/PAYMENT_INTEGRATION_GUIDE.md §5. Each provider checks its own signature.
+router.post(
+  '/payments/:provider',
+  asyncHandler(async (req, res) => {
+    if (req.params.provider !== 'sifalopay') {
+      throw new ApiError(501, 'NOT_IMPLEMENTED', 'Payment webhooks are not configured');
+    }
+    await getProvider('sifalopay').handleWebhook(req);
+    res.status(200).json({ success: true });
+  }),
+);
 
 module.exports = router;

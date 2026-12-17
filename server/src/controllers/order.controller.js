@@ -31,6 +31,10 @@ exports.paymentReference = asyncHandler(async (req, res) => {
   ok(res, serialize.order(await orders.submitPaymentReference(req.user, req.params.id, req.body)));
 });
 
+exports.pay = asyncHandler(async (req, res) => {
+  ok(res, serialize.order(await orders.payInApp(req.user, req.params.id, req.body)));
+});
+
 exports.rate = asyncHandler(async (req, res) => {
   ok(res, serialize.order(await orders.rate(req.user, req.params.id, req.body.rating)));
 });

@@ -1,6 +1,7 @@
 const env = require('./config/env');
 const { connectDb, disconnectDb, canUseTransactions } = require('./config/db');
 const { createApp } = require('./app');
+const { startSweeper } = require('./services/payment/walletCharge');
 
 async function main() {
   await connectDb();
@@ -13,8 +14,11 @@ async function main() {
     console.log(`SoDalbo API listening on ${env.HOST}:${env.PORT}/api/v1 (${env.NODE_ENV})`);
   });
 
+  const stopSweeper = startSweeper();
+
   const shutdown = async (signal) => {
     console.log(`${signal} received, shutting down`);
+    stopSweeper();
     server.close(async () => {
       await disconnectDb();
       process.exit(0);

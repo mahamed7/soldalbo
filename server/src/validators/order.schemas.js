@@ -66,6 +66,8 @@ const paymentReference = z.object({
   payerPhone: phone,
 });
 
+const pay = z.object({ payerPhone: phone });
+
 const rating = z.object({ rating: z.number().int().min(1).max(5) });
 
 // Admin
@@ -110,6 +112,7 @@ module.exports = {
   customerListQuery,
   cancel,
   paymentReference,
+  pay,
   rating,
   adminListQuery,
   accept,

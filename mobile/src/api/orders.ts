@@ -35,6 +35,10 @@ export const ordersApi = {
   submitPaymentReference: (id: string, body: { transactionRef: string; payerPhone: string }) =>
     api.post<Order>(`/orders/${id}/payment-reference`, body).then((r) => r.data),
 
+  /** Sends a payment request to the wallet. The result arrives by polling the order. */
+  pay: (id: string, body: { payerPhone: string }) =>
+    api.post<Order>(`/orders/${id}/pay`, body).then((r) => r.data),
+
   rate: (id: string, rating: number) =>
     api.post<Order>(`/orders/${id}/rating`, { rating }).then((r) => r.data),
 };

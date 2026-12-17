@@ -19,6 +19,7 @@ const {
 } = require('../constants');
 const { assertTransition } = require('./orderStateMachine');
 const payments = require('./payment/payment.service');
+const walletCharge = require('./payment/walletCharge');
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -215,6 +216,7 @@ async function cancelByCustomer(customer, orderId, reason) {
   const order = await Order.findOne({ _id: orderId, customer: customer._id });
   if (!order) throw ApiError.notFound('Order not found');
   assertTransition(order, S.CANCELLED, 'customer');
+  await walletCharge.assertNotPaying(order);
   const text = reason || 'Cancelled by customer';
   await applyTransition(order, S.CANCELLED, customer, {
     note: text,
@@ -227,6 +229,13 @@ async function submitPaymentReference(customer, orderId, { transactionRef, payer
   const order = await Order.findOne({ _id: orderId, customer: customer._id });
   if (!order) throw ApiError.notFound('Order not found');
   await payments.submitReference({ order, transactionRef, payerPhone });
+  return loadPopulated(order._id);
+}
+
+async function payInApp(customer, orderId, { payerPhone }) {
+  const order = await Order.findOne({ _id: orderId, customer: customer._id });
+  if (!order) throw ApiError.notFound('Order not found');
+  await walletCharge.start({ order, payerPhone });
   return loadPopulated(order._id);
 }
 
@@ -399,6 +408,7 @@ module.exports = {
   getForCustomer,
   cancelByCustomer,
   submitPaymentReference,
+  payInApp,
   rate,
   listForAdmin,
   getForAdmin,

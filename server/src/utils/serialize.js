@@ -125,6 +125,8 @@ function payment(p, { restaurant: r, admin = false, order: o } = {}) {
     reviewedAt: p.reviewedAt || undefined,
     refundedAt: p.refundedAt || undefined,
     rejectionReason: p.rejectionReason || undefined,
+    // True when the customer pays inside the app (SifaloPay) instead of sending a reference.
+    payInApp: require('../services/payment/walletCharge').inApp(p),
     createdAt: p.createdAt,
   };
   const orderDoc = o || (isDoc(p.order) ? p.order : null);

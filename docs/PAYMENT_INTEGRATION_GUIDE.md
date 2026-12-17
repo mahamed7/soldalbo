@@ -5,6 +5,41 @@
 
 ---
 
+## 0. SifaloPay (added 17 December 2026)
+
+`PAYMENT_PROVIDER` decides how ZAAD and eDahab orders are paid:
+
+| Value | What happens |
+|---|---|
+| `manual` (default) | Sections 1 and 2 below: the customer sends a reference and the restaurant checks it |
+| `sifalopay` | The customer enters a wallet number in the app and approves with their PIN. The server charges through the [SifaloPay e-Wallet API](https://developer.sifalopay.com/docs/e-wallet-api) |
+
+**Set up**
+1. Sign up at https://pay.sifalo.net/auth/signup (staging, no real money) and turn on 2FA.
+2. Create a key under Merchant > API.
+3. In `server/.env` set `PAYMENT_PROVIDER=sifalopay`, `SIFALO_MODE=staging`, `SIFALO_API_USER` and `SIFALO_API_KEY`, then restart the server. Never put these in the mobile app or in Git.
+4. Pay with a staging wallet: `63 1111111` paid, `63 2222222` declined, `63 3333333` waits, `63 4444444` not enough money. For eDahab: `62 1111111` paid.
+5. For real money: create keys on pay.sifalo.com and set `SIFALO_MODE=live`.
+
+**Payment states**
+
+```
+pending / rejected ─customer taps Pay─▶ processing ─▶ confirmed
+                                            ├─ declined, or never sent ─▶ rejected (try again)
+                                            └─ no clear answer in 15 min, or wrong amount ─▶ submitted (restaurant checks)
+```
+
+- Only SifaloPay's verify answer (`success`, 601, right amount and currency) confirms a payment.
+- `processing` blocks a second charge and blocks the customer from cancelling.
+- The server checks open payments every 5 seconds, also after a restart.
+- The webhook is optional: `POST /api/v1/webhooks/payments/sifalopay`, with the portal's signing secret in `SIFALO_WEBHOOK_SECRET`. It needs a public https address and only triggers a check.
+
+**Limits to know about**
+- There is one SifaloPay account, so money from every restaurant arrives in that account. The owner pays the restaurants.
+- Refunds are made in the SifaloPay business portal, then marked as refunded in the app.
+
+Code: `sifalopay.client.js` (HTTP), `walletCharge.js` (states), tests in `tests/payments/sifalopay.test.js` against a local stand-in for the gateway.
+
 ## 1. What the MVP does (and does not do)
 
 | The app DOES | The app does NOT |

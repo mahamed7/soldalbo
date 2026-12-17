@@ -42,7 +42,7 @@ const paymentSchema = new mongoose.Schema(
     // Admin's note when confirming or marking refunded (e.g. "Refunded via ZAAD 12 Dec").
     reviewNote: { type: String, maxlength: 300 },
     attempts: { type: [attemptSchema], default: [] },
-    // Raw provider response (future). Must never contain secrets.
+    // SifaloPay: orderRef, sid, startedAt, nextCheckAt. Never secrets, never sent to the app.
     providerData: { type: mongoose.Schema.Types.Mixed },
   },
   { timestamps: true },

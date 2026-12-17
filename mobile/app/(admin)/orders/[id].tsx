@@ -300,8 +300,14 @@ export default function OrderDetails() {
         ) : null}
         {payStatus === 'submitted' ? (
           <Text style={styles.caption}>Reference submitted. Check it, then confirm or reject.</Text>
+        ) : payStatus === 'processing' ? (
+          <Text style={styles.caption}>The customer is approving the payment on their phone.</Text>
         ) : payStatus === 'pending' && o.paymentMethod !== 'cash' ? (
-          <Text style={styles.caption}>Waiting for the customer to send the reference.</Text>
+          <Text style={styles.caption}>
+            {payment?.payInApp
+              ? 'Waiting for the customer to pay in the app.'
+              : 'Waiting for the customer to send the reference.'}
+          </Text>
         ) : payStatus === 'pending' ? (
           <Text style={styles.caption}>Cash is confirmed when you complete the order.</Text>
         ) : null}

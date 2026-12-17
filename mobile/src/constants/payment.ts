@@ -5,6 +5,7 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[keyof typeof PAYMENT_METHOD
 
 export const PAYMENT_STATUS = {
   PENDING: 'pending',
+  PROCESSING: 'processing',
   SUBMITTED: 'submitted',
   CONFIRMED: 'confirmed',
   REJECTED: 'rejected',
@@ -24,6 +25,7 @@ export const PAYMENT_STATUS_META: Record<
   { label: string; color: ColorName; soft: ColorName }
 > = {
   pending: { label: 'Not paid yet', color: 'warningText', soft: 'warningSoft' },
+  processing: { label: 'Waiting for approval', color: 'warningText', soft: 'warningSoft' },
   submitted: { label: 'Awaiting restaurant verification', color: 'warningText', soft: 'warningSoft' },
   confirmed: { label: 'Paid', color: 'successText', soft: 'successSoft' },
   rejected: { label: 'Payment rejected', color: 'errorText', soft: 'errorSoft' },

@@ -143,6 +143,7 @@ export default function OrderTracking() {
   const paymentStatus = order.payment?.status ?? order.paymentStatus;
   const paymentDue =
     active && order.paymentMethod !== 'cash' && (paymentStatus === 'pending' || paymentStatus === 'rejected');
+  const paymentFirst = paymentDue || (active && paymentStatus === 'processing');
   const paymentCard = (
     <Card style={styles.card}>
       <Text style={styles.cardTitle}>{paymentDue ? 'Pay for your order' : 'Payment'}</Text>
@@ -211,8 +212,8 @@ export default function OrderTracking() {
         ) : null}
       </Card>
 
-      {/* Money still to send comes before everything else. */}
-      {paymentDue ? paymentCard : null}
+      {/* Money still to send, or being approved, comes before everything else. */}
+      {paymentFirst ? paymentCard : null}
 
       {/* Progress */}
       <Card style={styles.card}>
@@ -307,11 +308,11 @@ export default function OrderTracking() {
         </View>
       </Card>
 
-      {paymentDue ? null : paymentCard}
+      {paymentFirst ? null : paymentCard}
 
       {order.status === 'completed' ? <RatingCard order={order} /> : null}
 
-      {order.status === 'pending' ? (
+      {order.status === 'pending' && order.paymentStatus !== 'processing' ? (
         <Button
           title="Cancel order"
           variant="outline"

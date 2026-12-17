@@ -6,7 +6,8 @@
  *                            └─admin reject─▶ rejected ─customer resubmits─▶ submitted
  *   cash: pending ─admin confirms cash (order ready / out for delivery, or on completion)─▶ confirmed
  *
- * Nothing here contacts ZAAD or eDahab. A confirmation is the admin's manual check.
+ * Nothing here contacts ZAAD or eDahab. A confirmation is the admin's manual check, except for
+ * payments made in the app through SifaloPay (walletCharge.js).
  */
 const ApiError = require('../../utils/ApiError');
 const { Payment, Order } = require('../../models');
@@ -26,7 +27,8 @@ async function syncOrder(payment, session) {
 
 /** Creates the pending payment for a new order. */
 async function createForOrder({ order, restaurant, paymentId, session }) {
-  const provider = getProvider();
+  // Cash never goes through a payment provider.
+  const provider = order.paymentMethod === M.CASH ? getProvider('manual') : getProvider();
   const [payment] = await Payment.create(
     [
       {
@@ -51,11 +53,11 @@ async function createForOrder({ order, restaurant, paymentId, session }) {
  * Moves a payment from one of `fromStatuses`, atomically: if another request changed it first,
  * this one gets 409 instead of overwriting.
  */
-async function move(payment, fromStatuses, update) {
+async function move(payment, fromStatuses, update, match = {}) {
   let updated;
   try {
     updated = await Payment.findOneAndUpdate(
-      { _id: payment._id, status: { $in: fromStatuses } },
+      { _id: payment._id, status: { $in: fromStatuses }, ...match },
       update,
       { new: true, runValidators: true },
     );
@@ -88,7 +90,13 @@ async function submitReference({ order, transactionRef, payerPhone }) {
     throw ApiError.invalidTransition('A reference was already submitted for this payment');
   }
 
-  const result = await getProvider().submitReference({ payment, transactionRef, payerPhone });
+  // Payments made for SifaloPay fall back to manual references when it is switched off.
+  const provider = require('./walletCharge').inApp(payment) ? 'sifalopay' : 'manual';
+  const result = await getProvider(provider).submitReference({
+    payment,
+    transactionRef,
+    payerPhone,
+  });
   const now = new Date();
   const status = result.status === P.CONFIRMED ? P.CONFIRMED : P.SUBMITTED;
   return move(payment, [P.PENDING, P.REJECTED], {
@@ -187,6 +195,7 @@ async function markRefunded({ paymentId, restaurantId, adminId, note }) {
 }
 
 module.exports = {
+  move,
   createForOrder,
   submitReference,
   confirm,

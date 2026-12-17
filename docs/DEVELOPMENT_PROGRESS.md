@@ -68,7 +68,7 @@ Our own build milestones. The course milestones (BSE 6415) are in the next table
 |---|---|---|---|
 | Milestone 1 | Wed 9 Dec 2026 | Pitch; one GitHub repo with a commit from every member; ≥ 2 NativeWind screens from ≥ 3 own components; own model in Atlas with CRUD in Postman; individual question | 🟦 app, Postman and pitch deck ready. **Atlas done** (2026-12-08). **Owner:** GitHub repo and member commits, name the third-party API, phone rehearsal. See `docs/milestones/MILESTONE_1_PLAYBOOK.md` |
 | Milestone 2 | 23 Dec 2026 | CRUD from the phone with server data; loading, error and empty states; register, login, logout, protected routes | 🟨 built; needs testing on real phones |
-| Milestone 3 | 30 Dec 2026 | Third-party API called only through our server, key in `server/.env`, clear failure messages; final demo on a phone; README | ⬜ waiting for the owner to name the API (open question 3) |
+| Milestone 3 | 30 Dec 2026 | Third-party API called only through our server, key in `server/.env`, clear failure messages; final demo on a phone; README | 🟦 SifaloPay built and tested against a local stand-in; staging keys and a phone test still needed |
 
 ## Task tracker
 
@@ -106,22 +106,22 @@ Updated 2026-12-08 (evening) after checking the code and running the suites on t
 | S4-09/10/11 | E2E, security, regression | S4 | M4 | 🟨 | E2E (T-E2E-01…04) and security suites done; manual device scripts (S4-11) not written yet |
 | MA-11/12 | Integration, final report | Main | M4–M5 | 🟦 | Integrated and tested on the PC; final report not started |
 | CM-01 | Postman collection (course M1) | Main | Course M1 | ✅ | `server/postman/`; 11/11 checked against the local server, and 11/11 against Atlas on 2026-12-08 |
-| CM-02 | Pitch deck + script + Q&A (course M1) | Main | Course M1 | ✅ | `docs/milestones/`; the third-party API name is still blank |
-| CM-03 | Third-party API through our server (course M3) | Main | Course M3 | ⬜ | Blocked on open question 3 |
+| CM-02 | Pitch deck + script + Q&A (course M1) | Main | Course M1 | ✅ | `docs/milestones/`; the third-party API is SifaloPay; add its name to the pitch |
+| CM-03 | Third-party API through our server (course M3) | Main | Course M3 | 🟦 | SifaloPay built (PAYMENT_INTEGRATION_GUIDE §0); still to test with real staging keys |
 
 ### What is left, by deadline
 
 - **Before 9 Dec (owner and team):**
   - ~~Create the Atlas cluster and set `MONGODB_URI`~~ Done 2026-12-08: free cluster `sodalbo` (AWS Frankfurt), user `sodalbo-app` (read/write), this PC's IP allowed; seeded; server logs "transactions on"; Postman 11/11. `.env` uses the standard `mongodb://` form because Node on this PC cannot resolve `mongodb+srv` through the router's DNS. Add the IP of any other machine that runs the server (Atlas → Network Access).
   - Create the GitHub repo, invite members, and get one commit from each member's own account.
-  - Name the third-party API in the pitch (open question 3).
+  - Name the third-party API (SifaloPay) in the pitch.
   - Rehearse on a phone with a 5-minute timer; each member studies the question bank.
 - **Before 23 Dec:**
   - Run every customer and admin screen on real Android phones.
   - Write and run the manual device test scripts (S4-11).
   - Decide open questions 4–6.
 - **Before 30 Dec:**
-  - Build the third-party API route (CM-03) with clear failure messages.
+  - Test SifaloPay (CM-03) with staging keys in `server/.env`.
   - Final README and demo on a phone.
 - **Owner, for a real launch:**
   - ZAAD/eDahab API and credentials.
@@ -150,12 +150,13 @@ Updated 2026-12-08 (evening) after checking the code and running the suites on t
 | 2026-12-08 | Orders, payments, catalog, admin API, E2E tests; customer and admin portals; NativeWind; Postman collection; Milestone 1 playbook, pitch and Q&A | API_DOCUMENTATION, DATABASE_SCHEMA, TESTING_REPORT, docs/milestones/ |
 | 2026-12-08 | Launch city changed to Borama (D-21); task tracker and milestone tables brought up to date; course milestone table and "What is left" list added | DEVELOPMENT_PROGRESS, API_DOCUMENTATION, DATABASE_SCHEMA, PROJECT_MASTER, UI_UX_GUIDE, milestone docs, README |
 | 2026-12-16 | Frontend and backend integration check: one server-address setting, sessions survive connection and server errors, clear answer when the database is down, rate limits per account | API_DOCUMENTATION, SYSTEM_ARCHITECTURE, INTEGRATION_GUIDE, DEPLOYMENT, Milestone 1 playbook |
+| 2026-12-17 | In-app ZAAD and eDahab payments through SifaloPay, off until `PAYMENT_PROVIDER=sifalopay`; manual references stay the default | PAYMENT_INTEGRATION_GUIDE §0, API_DOCUMENTATION, SYSTEM_ARCHITECTURE |
 
 ## Open questions for the owner
 
 1. **D-10 follow-up** Which production channel for reset codes: SMS gateway or email? (Development uses the console.)
 2. ~~App name~~ Decided 2026-12-08: **SoDalbo** (was the working name Qado).
-3. **Third-party API for the course (Milestone 3, 30 Dec):** which service did the group name at the 2 Dec briefing? It must be called through our server with its key in `server/.env`.
+3. ~~Third-party API for the course~~ Chosen 2026-12-17: SifaloPay, for ZAAD and eDahab payments.
 4. Install `expo-clipboard` (copy merchant number / reference) and a time picker for opening hours?
 5. **Changing a password:** should it log out the user's other devices? `resetPassword` already does; `changePassword` does not, because revoking everything would also log out the current device.
 6. ~~Login rate limits~~ Changed 2026-12-16: counted per account (S-3).

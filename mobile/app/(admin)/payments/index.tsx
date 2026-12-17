@@ -26,6 +26,7 @@ type Tab = 'verify' | 'all';
 const STATUS_FILTERS: { value?: PaymentStatus; label: string }[] = [
   { label: 'All' },
   { value: 'pending', label: 'Not paid yet' },
+  { value: 'processing', label: 'Waiting for approval' },
   { value: 'submitted', label: 'Awaiting verification' },
   { value: 'confirmed', label: 'Paid' },
   { value: 'rejected', label: 'Rejected' },

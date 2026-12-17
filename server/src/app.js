@@ -28,7 +28,15 @@ function createApp() {
     console.warn('CORS_ORIGINS is * in production; set an allow-list.');
   }
   app.use(cors({ origin: allowAll ? true : env.corsOrigins }));
-  app.use(express.json({ limit: '100kb' }));
+  app.use(
+    express.json({
+      limit: '100kb',
+      // Webhook signatures cover the exact bytes that were sent.
+      verify: (req, _res, buf) => {
+        if (req.originalUrl.startsWith('/api/v1/webhooks/')) req.rawBody = buf;
+      },
+    }),
+  );
 
   if (!env.isTest) {
     // Request lines only: no bodies, no headers, so tokens and passwords never reach logs.

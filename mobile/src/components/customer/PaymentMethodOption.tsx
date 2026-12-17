@@ -1,6 +1,6 @@
 /**
  * PaymentMethodOption — RadioCard for one payment method at Checkout (C10), with helper text
- * ("You'll pay the restaurant's ZAAD merchant number after placing the order").
+ * ("You'll pay with ZAAD after placing the order").
  * Wrap the options in a View with accessibilityRole="radiogroup".
  *
  * | Prop     | Type          | Default | Notes |
@@ -25,7 +25,7 @@ export interface PaymentMethodOptionProps {
 
 export function paymentMethodHelp(method: PaymentMethod, fulfillment: FulfillmentType = 'pickup') {
   if (method === 'cash') return `Pay in cash on ${fulfillment === 'delivery' ? 'delivery' : 'pickup'}.`;
-  return `You'll pay the restaurant's ${PAYMENT_METHOD_LABEL[method]} merchant number after placing the order.`;
+  return `You'll pay with ${PAYMENT_METHOD_LABEL[method]} after placing the order.`;
 }
 
 export function PaymentMethodOption({ method, selected, onPress, fulfillment, testID }: PaymentMethodOptionProps) {

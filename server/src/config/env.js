@@ -19,6 +19,13 @@ const schema = z.object({
   NOTIFIER: z.enum(['console']).default('console'),
   SEED_ADMIN_PASSWORD: z.string().optional().default(''),
   PAYMENT_PROVIDER: z.string().default('manual'),
+  // SifaloPay (only used when PAYMENT_PROVIDER=sifalopay). staging moves no real money.
+  SIFALO_MODE: z.enum(['staging', 'live']).default('staging'),
+  SIFALO_API_USER: z.string().trim().optional().default(''),
+  SIFALO_API_KEY: z.string().trim().optional().default(''),
+  SIFALO_WEBHOOK_SECRET: z.string().trim().optional().default(''),
+  // Development only: a local stand-in for the gateway.
+  SIFALO_TEST_URL: z.string().optional().default(''),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -40,6 +47,17 @@ if (env.NODE_ENV === 'production') {
   if (env.PAYMENT_PROVIDER === 'mock') {
     throw new Error('PAYMENT_PROVIDER=mock is for tests only');
   }
+}
+
+if (env.PAYMENT_PROVIDER === 'sifalopay' && !(env.SIFALO_API_USER && env.SIFALO_API_KEY)) {
+  throw new Error('PAYMENT_PROVIDER=sifalopay needs SIFALO_API_USER and SIFALO_API_KEY');
+}
+env.sifaloGatewayUrl =
+  env.SIFALO_MODE === 'live'
+    ? 'https://api.sifalopay.com/gateway'
+    : 'https://spay-api.sifalo.net/gateway';
+if (env.SIFALO_TEST_URL && env.NODE_ENV !== 'production' && env.SIFALO_MODE !== 'live') {
+  env.sifaloGatewayUrl = env.SIFALO_TEST_URL;
 }
 
 env.isProd = env.NODE_ENV === 'production';

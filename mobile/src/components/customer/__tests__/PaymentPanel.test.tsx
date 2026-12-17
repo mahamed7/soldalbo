@@ -7,11 +7,13 @@ import { makeOrder } from '../../admin/__fixtures__/orders';
 import { PaymentPanel } from '../PaymentPanel';
 
 const mockMutateAsync = jest.fn<(body: { transactionRef: string; payerPhone: string }) => Promise<Order>>();
+const mockPay = jest.fn<(body: { payerPhone: string }) => Promise<Order>>();
 const mockToastSuccess = jest.fn();
 const mockToastError = jest.fn();
 
 jest.mock('../../../hooks/customer/useOrders', () => ({
   useSubmitPaymentReference: () => ({ mutateAsync: mockMutateAsync }),
+  usePayInApp: () => ({ mutateAsync: mockPay }),
 }));
 jest.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { phone: '+252630000001' } }),
@@ -78,5 +80,28 @@ describe('PaymentPanel', () => {
       }),
     );
     expect(mockToastSuccess).toHaveBeenCalledWith('Reference sent. The restaurant will verify it.');
+  });
+
+  it('pays in the app with only a wallet number', async () => {
+    const order = makeOrder();
+    order.payment.payInApp = true;
+    mockPay.mockResolvedValueOnce(order);
+    await renderPaymentPanel(order);
+
+    expect(screen.queryByLabelText('Transaction reference')).toBeNull();
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Pay $12.50 with ZAAD' }));
+    await waitFor(() => expect(mockPay).toHaveBeenCalledWith({ payerPhone: '+252630000001' }));
+  });
+
+  it('never says paid, and offers no second payment, while one is being approved or checked', async () => {
+    for (const status of ['processing', 'submitted'] as const) {
+      const order = makeOrder({ paymentStatus: status });
+      Object.assign(order.payment, { status, payInApp: true });
+      const view = await renderPaymentPanel(order);
+      expect(screen.getByText(/don't pay again/)).toBeOnTheScreen();
+      expect(screen.queryByText('Paid')).toBeNull();
+      expect(screen.queryByRole('button')).toBeNull();
+      await view.unmount();
+    }
   });
 });

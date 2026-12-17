@@ -79,6 +79,9 @@ function createRateLimits({ skip = () => env.isTest } = {}) {
           : `refresh-ip:${ipOf(req)}`,
     }),
 
+    // S-3: each wallet payment sends a prompt to a phone, 10 / 15 min per account.
+    payLimiter: make({ windowMs: 15 * MINUTES, limit: 10, keyGenerator: accountOrIp }),
+
     // S-3: reset codes, 5 requests / hour per account name (falls back to IP).
     forgotPasswordLimiter: make({
       windowMs: 60 * MINUTES,

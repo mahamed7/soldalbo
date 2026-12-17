@@ -31,6 +31,7 @@ const PAYMENT_METHODS = Object.freeze({ ZAAD: 'zaad', EDAHAB: 'edahab', CASH: 'c
 
 const PAYMENT_STATUS = Object.freeze({
   PENDING: 'pending',
+  PROCESSING: 'processing',
   SUBMITTED: 'submitted',
   CONFIRMED: 'confirmed',
   REJECTED: 'rejected',
