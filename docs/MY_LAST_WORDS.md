@@ -63,6 +63,16 @@ Follow [MILESTONE_3_PLAYBOOK.md](milestones/MILESTONE_3_PLAYBOOK.md). Practise t
 
 ---
 
+## If the online server does not answer
+
+On 18 December Render had a problem: free servers that fell asleep could not wake up.
+
+1. Open https://sodalbo-api.onrender.com/api/v1/health and wait one minute.
+2. Still an error? In Render open **sodalbo-api** and choose **Manual Deploy > Deploy latest commit**. Wait for **Live**. This fixed it last time.
+3. Still an error? Look at https://status.render.com and use the laptop for now (next section).
+
+On a demo day, do this check 30 minutes before. Then open the health page every 10 minutes so the server stays awake.
+
 ## How to run the app on the laptop
 
 Two windows. Keep both open.
@@ -107,6 +117,7 @@ git push origin main
 
 ## Be careful
 
+- **If the server stops answering:** in Render, open **sodalbo-api** and choose **Manual Deploy > Deploy latest commit**.
 - **The laptop server uses live SifaloPay.** Choose **cash** when you test, or real money can be taken.
 - **Never run `npm run seed`.** It deletes all your data, online too.
 - **Never share or show `server/.env`.** It has all your passwords and keys.
