@@ -1,6 +1,7 @@
 // Profile and saved-address hooks (API_DOCUMENTATION §4).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { profileApi, type AddressInput, type UpdateProfileBody } from '../../api/profile';
+import { tokenStore } from '../../api/tokenStore';
 import type { Address } from '../../types/api';
 import { useAuth } from '../useAuth';
 import { customerKeys } from './keys';
@@ -66,5 +67,7 @@ export function useChangePassword() {
   return useMutation({
     mutationFn: (body: { currentPassword: string; newPassword: string }) =>
       profileApi.changePassword(body),
+    // Keeps this device logged in with the tokens issued after the change.
+    onSuccess: (tokens) => tokenStore.set(tokens),
   });
 }

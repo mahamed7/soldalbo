@@ -150,6 +150,7 @@ Updated 2026-12-08 (evening) after checking the code and running the suites on t
 | 2026-12-08 | Orders, payments, catalog, admin API, E2E tests; customer and admin portals; NativeWind; Postman collection; Milestone 1 playbook, pitch and Q&A | API_DOCUMENTATION, DATABASE_SCHEMA, TESTING_REPORT, docs/milestones/ |
 | 2026-12-08 | Launch city changed to Borama (D-21); task tracker and milestone tables brought up to date; course milestone table and "What is left" list added | DEVELOPMENT_PROGRESS, API_DOCUMENTATION, DATABASE_SCHEMA, PROJECT_MASTER, UI_UX_GUIDE, milestone docs, README |
 | 2026-12-16 | Frontend and backend integration check: one server-address setting, sessions survive connection and server errors, clear answer when the database is down, rate limits per account | API_DOCUMENTATION, SYSTEM_ARCHITECTURE, INTEGRATION_GUIDE, DEPLOYMENT, Milestone 1 playbook |
+| 2026-12-18 | Changing a password signs out every other device at once (their login and renewal tokens stop working); the current device stays logged in | API_DOCUMENTATION |
 | 2026-12-18 | Notifications (bell, list, phone alerts) for order and payment changes. Speed: faster password checks, fewer database trips, compressed answers, cached restaurant names; the app loads the next screen on tap and checks the saved login while fonts load | NOTIFICATIONS, API_DOCUMENTATION |
 | 2026-12-17 | In-app ZAAD and eDahab payments through SifaloPay, off until `PAYMENT_PROVIDER=sifalopay`; manual references stay the default | PAYMENT_INTEGRATION_GUIDE §0, API_DOCUMENTATION, SYSTEM_ARCHITECTURE |
 
@@ -159,5 +160,5 @@ Updated 2026-12-08 (evening) after checking the code and running the suites on t
 2. ~~App name~~ Decided 2026-12-08: **SoDalbo** (was the working name Qado).
 3. ~~Third-party API for the course~~ Chosen 2026-12-17: SifaloPay, for ZAAD and eDahab payments.
 4. Install `expo-clipboard` (copy merchant number / reference) and a time picker for opening hours?
-5. **Changing a password:** should it log out the user's other devices? `resetPassword` already does; `changePassword` does not, because revoking everything would also log out the current device.
+5. ~~Changing a password~~ Decided 2026-12-18: it signs out every other device. The device that made the change gets new tokens and stays logged in.
 6. ~~Login rate limits~~ Changed 2026-12-16: counted per account (S-3).

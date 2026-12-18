@@ -101,7 +101,7 @@ Inactive restaurants and deleted items return 404.
 | Method | Path | Body | 200 data |
 |---|---|---|---|
 | PATCH | `/me` | `{ name?, email?, phone? }` | `{ user }` (409 on duplicate) |
-| PATCH | `/me/password` | `{ currentPassword, newPassword }` | `{}` |
+| PATCH | `/me/password` | `{ currentPassword, newPassword }` | `{ accessToken, refreshToken }`: new tokens for this device. Every other device is signed out at once |
 | GET | `/me/addresses` | — | `Address[]` |
 | POST | `/me/addresses` | `{ label, city?, district, street?, landmark, notes?, isDefault? }` | `Address` (201) |
 | PATCH | `/me/addresses/:addressId` | partial Address | `Address` |
@@ -204,7 +204,7 @@ See `docs/NOTIFICATIONS.md`.
 | GET | `/admin/profile` | `{ user, restaurant: RestaurantSummary }` |
 |---|---|---|
 | PATCH | `/admin/profile` | `{ name?, email?, phone? }` → `{ user }` |
-| PATCH | `/admin/profile/password` | `{ currentPassword, newPassword }` → `{}` (uses `auth.service.changePassword`) |
+| PATCH | `/admin/profile/password` | `{ currentPassword, newPassword }` → `{ accessToken, refreshToken }` for this device; every other device is signed out (uses `auth.service.changePassword`) |
 
 ## 7. Webhooks — owner: Main Agent (placeholder)
 | POST | `/webhooks/payments/:provider` | Returns `501 NOT_IMPLEMENTED` until the owner configures a provider. Contract in `PAYMENT_INTEGRATION_GUIDE.md`. |

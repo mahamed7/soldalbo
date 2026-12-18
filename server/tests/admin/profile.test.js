@@ -106,7 +106,11 @@ describe('PATCH /admin/profile/password', () => {
       .set(auth)
       .send({ currentPassword: PASSWORD, newPassword: 'NewSecret99' });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ success: true, data: {} });
+    // New tokens for this device.
+    expect(res.body.data).toEqual({
+      accessToken: expect.any(String),
+      refreshToken: expect.any(String),
+    });
 
     const login = await api()
       .post('/api/v1/auth/admin/login')

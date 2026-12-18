@@ -29,7 +29,8 @@ export const profileApi = {
   update: (body: UpdateProfileBody) => api.patch<{ user: User }>('/me', body).then((r) => r.data.user),
 
   changePassword: (body: { currentPassword: string; newPassword: string }) =>
-    api.patch<object>('/me/password', body).then(() => undefined),
+    // New tokens for this device; the server signs out every other device.
+    api.patch<{ accessToken: string; refreshToken: string }>('/me/password', body).then((r) => r.data),
 
   addresses: () => api.get<Address[]>('/me/addresses').then((r) => r.data),
 

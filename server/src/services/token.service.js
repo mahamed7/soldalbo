@@ -34,8 +34,11 @@ async function issueTokenPair(user, userAgent) {
   };
 }
 
-async function revokeAllForUser(userId) {
-  await RefreshToken.updateMany({ user: userId, revokedAt: null }, { revokedAt: new Date() });
+async function revokeAllForUser(userId, reason) {
+  await RefreshToken.updateMany(
+    { user: userId, revokedAt: null },
+    { revokedAt: new Date(), ...(reason && { revokedReason: reason }) },
+  );
 }
 
 /**
@@ -55,7 +58,9 @@ async function rotate(rawToken, userAgent) {
 
   if (!claimed) {
     const existing = await RefreshToken.findOne({ tokenHash });
-    if (existing && existing.revokedAt) await revokeAllForUser(existing.user);
+    if (existing && existing.revokedAt && existing.revokedReason !== 'password') {
+      await revokeAllForUser(existing.user);
+    }
     throw ApiError.unauthenticated('Session expired. Please log in again.');
   }
 

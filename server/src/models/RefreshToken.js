@@ -7,6 +7,9 @@ const refreshTokenSchema = new mongoose.Schema(
     tokenHash: { type: String, required: true },
     expiresAt: { type: Date, required: true },
     revokedAt: Date,
+    // 'password': ended by a password change. Such a token is refused, but presenting it later is
+    // not treated as theft (the other device simply had not heard yet).
+    revokedReason: String,
     replacedByHash: String,
     userAgent: { type: String, maxlength: 200 },
   },

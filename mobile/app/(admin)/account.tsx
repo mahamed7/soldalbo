@@ -249,7 +249,7 @@ function PasswordForm() {
     try {
       await change.mutateAsync({ currentPassword, newPassword: next });
       reset();
-      toast.success('Password changed');
+      toast.success('Password changed. Other devices were signed out.');
     } catch (err) {
       setFormError(
         applyServerError(err, setError, { fields: ['currentPassword', 'newPassword', 'confirmPassword'] }),

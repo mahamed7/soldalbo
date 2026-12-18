@@ -22,6 +22,10 @@ module.exports = asyncHandler(async (req, _res, next) => {
 
   const user = await User.findById(payload.sub);
   if (!user || !user.isActive || user.role !== payload.role) throw ApiError.unauthenticated();
+  // Signed in before the password changed: that device must log in again.
+  if (user.passwordChangedAt && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+    throw ApiError.unauthenticated('Session expired. Please log in again.');
+  }
 
   req.user = user;
   next();

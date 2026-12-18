@@ -14,6 +14,6 @@ exports.update = asyncHandler(async (req, res) => {
 });
 
 exports.changePassword = asyncHandler(async (req, res) => {
-  await profile.changePassword(req.user, req.body);
-  ok(res, {});
+  // New tokens for this device; every other device is signed out.
+  ok(res, await profile.changePassword(req.user, req.body, req.get('user-agent')));
 });

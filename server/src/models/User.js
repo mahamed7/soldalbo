@@ -36,6 +36,8 @@ const userSchema = new mongoose.Schema(
     },
     isActive: { type: Boolean, default: true },
     lastLoginAt: Date,
+    // Login tokens issued before this moment are refused (password changed or reset).
+    passwordChangedAt: Date,
   },
   { timestamps: true },
 );

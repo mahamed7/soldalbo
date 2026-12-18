@@ -209,5 +209,6 @@ export const adminApi = {
   updateProfile: (body: { name?: string; phone?: string; email?: string }) =>
     api.patch<{ user: User }>('/admin/profile', body).then((r) => r.data.user),
   changePassword: (body: { currentPassword: string; newPassword: string }) =>
-    api.patch<object>('/admin/profile/password', body).then(() => undefined),
+    // New tokens for this device; the server signs out every other device.
+    api.patch<{ accessToken: string; refreshToken: string }>('/admin/profile/password', body).then((r) => r.data),
 };

@@ -58,7 +58,7 @@ export default function ChangePassword() {
     setFormError(null);
     try {
       await change.mutateAsync({ currentPassword: values.currentPassword, newPassword: values.newPassword });
-      toast.success('Password changed');
+      toast.success('Password changed. Other devices were signed out.');
       goBackOrHome();
     } catch (err) {
       setFormError(applyServerError(err, setError, { fields: FIELDS }));

@@ -33,8 +33,8 @@ async function updateProfile(user, { name, email, phone }) {
   return user;
 }
 
-async function changePassword(user, body) {
-  await auth.changePassword(user._id, body);
+async function changePassword(user, body, userAgent) {
+  return auth.changePassword(user._id, body, userAgent);
 }
 
 module.exports = { getProfile, updateProfile, changePassword };

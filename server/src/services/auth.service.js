@@ -144,12 +144,18 @@ async function resetPassword({ identifier, code, newPassword }) {
 
   reset.usedAt = new Date();
   await reset.save();
-  await User.updateOne({ _id: user._id }, { passwordHash: await hashPassword(newPassword) });
-  await tokens.revokeAllForUser(user._id);
+  await User.updateOne(
+    { _id: user._id },
+    { passwordHash: await hashPassword(newPassword), passwordChangedAt: new Date() },
+  );
+  await tokens.revokeAllForUser(user._id, 'password');
 }
 
-/** Used by PATCH /me/password and PATCH /admin/profile/password (Subagent 2 wires the routes). */
-async function changePassword(userId, { currentPassword, newPassword }) {
+/**
+ * Used by PATCH /me/password and PATCH /admin/profile/password. Every other device is signed out;
+ * this one gets new tokens, so it stays logged in. Returns { accessToken, refreshToken }.
+ */
+async function changePassword(userId, { currentPassword, newPassword }, userAgent) {
   const user = await User.findById(userId).select('+passwordHash');
   if (!user) throw ApiError.notFound();
   const matches = await bcrypt.compare(currentPassword, user.passwordHash);
@@ -159,7 +165,10 @@ async function changePassword(userId, { currentPassword, newPassword }) {
     ]);
   }
   user.passwordHash = await hashPassword(newPassword);
+  user.passwordChangedAt = new Date();
   await user.save();
+  await tokens.revokeAllForUser(user._id, 'password');
+  return tokens.issueTokenPair(user, userAgent);
 }
 
 module.exports = {

@@ -135,7 +135,10 @@ describe('PATCH /me/password', () => {
       .set(bearer(user))
       .send({ currentPassword: PASSWORD, newPassword: 'Brandnew99' });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ success: true, data: {} });
+    expect(res.body.data).toEqual({
+      accessToken: expect.any(String),
+      refreshToken: expect.any(String),
+    });
 
     const login = await api()
       .post('/api/v1/auth/login')
@@ -301,5 +304,50 @@ describe('/me/addresses', () => {
     const saved = await User.findById(owner._id).lean();
     expect(saved.addresses).toHaveLength(1);
     expect(saved.addresses[0].label).toBe('Home');
+  });
+});
+
+describe('PATCH /me/password: other devices', () => {
+  const login = async (user) =>
+    (await api().post('/api/v1/auth/login').send({ identifier: user.phone, password: PASSWORD }))
+      .body.data;
+  const refresh = (refreshToken) => api().post('/api/v1/auth/refresh').send({ refreshToken });
+  const me = (accessToken) =>
+    api().get('/api/v1/auth/me').set('Authorization', `Bearer ${accessToken}`);
+
+  it('signs out every other device and keeps this one logged in', async () => {
+    const user = await createCustomer();
+    const stolenPhone = await login(user);
+    const thisPhone = await login(user);
+    // Tokens carry whole seconds; a change in a later second must end older ones.
+    await new Promise((r) => setTimeout(r, 1100));
+
+    const res = await api()
+      .patch('/api/v1/me/password')
+      .set('Authorization', `Bearer ${thisPhone.accessToken}`)
+      .send({ currentPassword: PASSWORD, newPassword: 'NewPass123' });
+    expect(res.status).toBe(200);
+    const fresh = res.body.data;
+    expect(fresh).toEqual({ accessToken: expect.any(String), refreshToken: expect.any(String) });
+
+    // The other device loses both its login token and its renewal token at once.
+    expect((await me(stolenPhone.accessToken)).status).toBe(401);
+    expect((await refresh(stolenPhone.refreshToken)).status).toBe(401);
+    // Its old renewal token turning up is not mistaken for theft: this device keeps working.
+    expect((await me(fresh.accessToken)).status).toBe(200);
+    const renewed = await refresh(fresh.refreshToken);
+    expect(renewed.status).toBe(200);
+    expect((await me(renewed.body.data.accessToken)).status).toBe(200);
+  });
+
+  it('leaves every session alone when the current password is wrong', async () => {
+    const user = await createCustomer();
+    const other = await login(user);
+    const res = await api()
+      .patch('/api/v1/me/password')
+      .set(bearer(user))
+      .send({ currentPassword: 'Wrong1234', newPassword: 'NewPass123' });
+    expect(res.status).toBe(400);
+    expect((await refresh(other.refreshToken)).status).toBe(200);
   });
 });
