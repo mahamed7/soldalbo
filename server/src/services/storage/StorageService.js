@@ -4,13 +4,17 @@
  *   saveImage({ buffer, mimetype }) => Promise<{ url }>   url is relative: /uploads/<random>.<ext>
  *   remove(url) => Promise<void>                          ignores urls it does not own
  *
- * Development and the defense demo use local disk. For hosting, the owner may add a cloud
- * adapter with the same two functions; its credentials come from env, never from code.
+ * STORAGE=database (default) keeps photos in MongoDB, so they survive on hosts without a disk.
+ * STORAGE=disk writes them to UPLOAD_DIR.
  */
+const env = require('../../config/env');
+
 let instance;
 
 function getStorage() {
-  if (!instance) instance = require('./local.storage');
+  if (!instance) {
+    instance = env.STORAGE === 'disk' ? require('./local.storage') : require('./database.storage');
+  }
   return instance;
 }
 

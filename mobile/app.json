@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.sodalbo.app",
       "adaptiveIcon": {
         "backgroundColor": "#F47B35",
         "foregroundImage": "./assets/android-icon-foreground.png",

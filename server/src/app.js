@@ -8,13 +8,14 @@ const morgan = require('morgan');
 const env = require('./config/env');
 const routes = require('./routes');
 const { globalLimiter } = require('./middleware/rateLimits');
+const { serve: serveImage } = require('./services/storage/database.storage');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
 function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1);
+  app.set('trust proxy', env.TRUST_PROXY);
 
   app.use((req, res, next) => {
     req.id = crypto.randomUUID();
@@ -54,6 +55,8 @@ function createApp() {
       dotfiles: 'deny',
     }),
   );
+
+  app.get('/uploads/:name', serveImage);
 
   app.use('/api/v1', globalLimiter, routes);
 

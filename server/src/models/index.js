@@ -8,4 +8,5 @@ module.exports = {
   PasswordReset: require('./PasswordReset'),
   Counter: require('./Counter'),
   Notification: require('./Notification'),
+  Image: require('./Image'),
 };

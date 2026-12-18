@@ -1,0 +1,33 @@
+# Puts the SoDalbo server online on Render (https://render.com): New > Blueprint > this repository.
+# Render asks for the values marked sync: false. Never write a secret in this file.
+services:
+  - type: web
+    name: sodalbo-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: STORAGE
+        value: database
+      # The phone app needs no CORS. Put a web address here only if a web version is hosted.
+      - key: CORS_ORIGINS
+        value: none
+      # manual: customers send a payment reference. For in-app payments set this to sifalopay in
+      # the Render dashboard and add SIFALO_API_USER and SIFALO_API_KEY there.
+      - key: PAYMENT_PROVIDER
+        value: manual
+      - key: SIFALO_MODE
+        value: staging

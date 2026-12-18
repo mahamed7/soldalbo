@@ -14,7 +14,10 @@ const schema = z.object({
   JWT_ACCESS_TTL: z.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
   CORS_ORIGINS: z.string().default('*'),
+  STORAGE: z.enum(['database', 'disk']).default('database'),
   UPLOAD_DIR: z.string().default('uploads'),
+  // How many proxies stand in front of the server, so rate limits see the visitor's own address.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(1),
   RESTAURANT_TIMEZONE: z.string().default('Africa/Mogadishu'),
   NOTIFIER: z.enum(['console']).default('console'),
   SEED_ADMIN_PASSWORD: z.string().optional().default(''),

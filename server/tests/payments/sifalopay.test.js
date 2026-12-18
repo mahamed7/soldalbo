@@ -211,6 +211,17 @@ describe('paying in the app with SifaloPay', () => {
     expect((await read(customer, order)).paymentStatus).toBe('processing');
   });
 
+  it('leaves a payment alone when another server started it in live mode', async () => {
+    const { order, customer } = await newOrder();
+    await pay(customer, order, '0633333333');
+    await settled(1);
+    await Payment.updateOne({ _id: order.payment.id }, { $set: { 'providerData.mode': 'live' } });
+    fake.payments[0].state = 'declined';
+    await sweepAll();
+    await walletCharge.check(await Payment.findById(order.payment.id));
+    expect((await read(customer, order)).paymentStatus).toBe('processing');
+  });
+
   it('never claims success with a wrong API key', async () => {
     const { order, customer } = await newOrder();
     const log = jest.spyOn(console, 'error').mockImplementation(() => {});

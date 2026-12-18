@@ -50,7 +50,12 @@ async function start({ order, payerPhone }) {
       status: P.PROCESSING,
       payerPhone,
       submittedAt: now,
-      providerData: { orderRef, startedAt: now, nextCheckAt: new Date(+now + CHECK_EVERY_MS) },
+      providerData: {
+        orderRef,
+        mode: env.SIFALO_MODE,
+        startedAt: now,
+        nextCheckAt: new Date(+now + CHECK_EVERY_MS),
+      },
     },
     $unset: { rejectionReason: 1, reviewedAt: 1, reviewedBy: 1, reviewNote: 1, transactionRef: 1 },
     $push: {
@@ -113,8 +118,10 @@ async function finish(payment, result, { sid, reason, note } = {}) {
 /** Asks SifaloPay how the current attempt ended and records the answer. */
 async function check(payment) {
   if (!payment || ![P.PROCESSING, P.SUBMITTED].includes(payment.status)) return null;
-  const { orderRef, sid, startedAt } = payment.providerData || {};
+  const { orderRef, sid, startedAt, mode } = payment.providerData || {};
   if (!orderRef) return null;
+  // Two servers may share a database. Staging does not know live payments, and the other way round.
+  if (mode && mode !== env.SIFALO_MODE) return null;
   const answer = await sifalo.verify({ sid, orderRef });
 
   if (answer.outcome === 'paid') {
@@ -152,6 +159,7 @@ async function check(payment) {
 async function sweep(now = new Date()) {
   const due = await Payment.find({
     status: P.PROCESSING,
+    'providerData.mode': { $in: [env.SIFALO_MODE, null] },
     'providerData.nextCheckAt': { $lte: now },
   }).limit(20);
   await Promise.allSettled(due.map(check));

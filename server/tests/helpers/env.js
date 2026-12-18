@@ -6,6 +6,7 @@ process.env.JWT_ACCESS_SECRET = 'test-secret-that-is-long-enough-123';
 process.env.JWT_ACCESS_TTL = '15m';
 process.env.RESTAURANT_TIMEZONE = 'Africa/Mogadishu';
 process.env.PAYMENT_PROVIDER = 'mock';
+process.env.STORAGE = 'disk';
 process.env.UPLOAD_DIR = 'tests/.uploads';
 
 // Use the MongoDB already installed on this PC instead of downloading one, when present.
