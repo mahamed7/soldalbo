@@ -42,6 +42,12 @@
     "scheme": "sodalbo",
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "83bf88ca-d553-4a3c-b3b5-d95d75f456e9"
+      }
+    },
+    "owner": "jamaal3"
   }
 }
