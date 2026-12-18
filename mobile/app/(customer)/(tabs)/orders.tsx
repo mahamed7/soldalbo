@@ -27,13 +27,14 @@ export default function Orders() {
   const focused = useIsFocused();
   const orders = useMyOrders(scope, { poll: scope === 'active' && focused ? POLL.customerOrders : false });
   const [refreshing, setRefreshing] = useState(false);
-  const { refetch } = orders;
+  const { refetch, isStale } = orders;
 
-  // Coming back to the tab (e.g. after placing an order) shows fresh data.
+  // Coming back to the tab shows fresh data, without asking again for data that is seconds old.
+  // Placing an order clears this list, so a new order is always there.
   useFocusEffect(
     useCallback(() => {
-      void refetch();
-    }, [refetch]),
+      if (isStale) void refetch();
+    }, [refetch, isStale]),
   );
 
   const onRefresh = async () => {

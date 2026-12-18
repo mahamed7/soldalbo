@@ -2,6 +2,7 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const helmet = require('helmet');
+const compression = require('compression');
 const cors = require('cors');
 const morgan = require('morgan');
 const env = require('./config/env');
@@ -27,6 +28,8 @@ function createApp() {
   if (env.isProd && allowAll) {
     console.warn('CORS_ORIGINS is * in production; set an allow-list.');
   }
+  // Smaller answers on slow mobile networks.
+  app.use(compression());
   app.use(cors({ origin: allowAll ? true : env.corsOrigins }));
   app.use(
     express.json({

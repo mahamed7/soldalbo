@@ -17,6 +17,7 @@ router.use(requireDb);
 router.use('/auth', require('./auth.routes'));
 router.use('/webhooks', require('./webhook.routes'));
 router.use('/me', customerOnly, require('./profile.routes'));
+router.use('/notifications', require('./notification.routes'));
 router.use('/orders', customerOnly, require('./order.routes'));
 router.use('/admin', require('./admin'));
 router.use('/', require('./catalog.routes'));

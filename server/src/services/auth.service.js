@@ -8,7 +8,9 @@ const { User, Restaurant, PasswordReset } = require('../models');
 const tokens = require('./token.service');
 const { getNotifier } = require('./notify/Notifier');
 
-const BCRYPT_COST = env.isTest ? 4 : 12;
+// 10 is the OWASP minimum for bcrypt and takes about 0.17 s here (12 took 0.63 s on every login).
+// Older, stronger hashes still work and are rewritten at the next login.
+const BCRYPT_COST = env.isTest ? 4 : 10;
 const RESET_CODE_MINUTES = 10;
 const RESET_MAX_ATTEMPTS = 5;
 
@@ -55,6 +57,10 @@ async function register({ name, phone, email, password }, userAgent) {
 /** portal: 'customer' for /auth/login, 'admin' for /auth/admin/login. Wrong portal = invalid credentials. */
 async function login({ identifier, password }, portal, userAgent) {
   const user = await findByIdentifier(identifier, true);
+  // Fetched while the password is being checked; only used once it matches.
+  const restaurantLookup =
+    portal === ROLES.ADMIN && user?.restaurant ? Restaurant.findById(user.restaurant).exec() : null;
+  restaurantLookup?.catch(() => {});
   const hash = user ? user.passwordHash : DUMMY_HASH;
   const matches = await bcrypt.compare(password, hash);
   if (!user || !matches || !user.isActive || user.role !== portal) {
@@ -63,13 +69,15 @@ async function login({ identifier, password }, portal, userAgent) {
 
   let restaurant;
   if (portal === ROLES.ADMIN) {
-    restaurant = await Restaurant.findById(user.restaurant);
+    restaurant = await restaurantLookup;
     if (!restaurant) throw ApiError.invalidCredentials();
   }
 
   user.lastLoginAt = new Date();
-  await user.save();
-  const pair = await tokens.issueTokenPair(user, userAgent);
+  if (bcrypt.getRounds(user.passwordHash) !== BCRYPT_COST) {
+    user.passwordHash = await hashPassword(password);
+  }
+  const [pair] = await Promise.all([tokens.issueTokenPair(user, userAgent), user.save()]);
   return { user, restaurant, ...pair };
 }
 

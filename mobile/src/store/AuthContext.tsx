@@ -27,6 +27,23 @@ export interface AuthContextValue {
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
+type SavedSession = Awaited<ReturnType<typeof authApi.me>> | null;
+let earlyRestore: Promise<SavedSession> | null = null;
+
+async function loadSavedSession(): Promise<SavedSession> {
+  const { refreshToken } = await tokenStore.load();
+  return refreshToken ? authApi.me() : null;
+}
+
+/**
+ * Starts checking the saved login while fonts are still loading (app/_layout.tsx), so a signed-in
+ * user does not wait for the fonts and then for the server, one after the other.
+ */
+export function startSessionRestore() {
+  earlyRestore ??= loadSavedSession();
+  earlyRestore.catch(() => {});
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<Status>('loading');
@@ -42,12 +59,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedOut');
   }, [queryClient]);
 
-  const refreshMe = useCallback(async () => {
-    const me = await authApi.me();
+  const applyMe = useCallback((me: NonNullable<SavedSession>) => {
     setUser(me.user);
     setRestaurant(me.restaurant ?? null);
     setStatus('signedIn');
   }, []);
+
+  const refreshMe = useCallback(async () => {
+    applyMe(await authApi.me());
+  }, [applyMe]);
 
   const updateUser = useCallback((next: User) => {
     // A save that finishes after logout must not restore the old user.
@@ -75,10 +95,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const restore = useCallback(async () => {
-    const { refreshToken } = await tokenStore.load();
-    if (!refreshToken) return setStatus('signedOut');
+    // The first check may already be running; a retry starts a new one.
+    const pending = earlyRestore ?? loadSavedSession();
+    earlyRestore = null;
     try {
-      await refreshMe();
+      const me = await pending;
+      if (!me) return setStatus('signedOut');
+      applyMe(me);
       setRestoreError(null);
     } catch (err) {
       // Only the server saying "no" ends a session. Offline or a server error keeps it.
@@ -86,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setRestoreError(err instanceof Error ? err : new Error('Something went wrong. Please try again.'));
       setStatus('unreachable');
     }
-  }, [refreshMe, signOutLocally]);
+  }, [applyMe, signOutLocally]);
 
   // Restore the session on app start.
   useEffect(() => {

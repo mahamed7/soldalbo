@@ -104,6 +104,19 @@ describe('login portals', () => {
     expect(customerOnAdmin.body.error.code).toBe('INVALID_CREDENTIALS');
   });
 
+  it('rewrites an older, slower password hash at the next login', async () => {
+    const bcrypt = require('bcryptjs');
+    const { User } = require('../../src/models');
+    const customer = await createCustomer({ passwordHash: bcrypt.hashSync(PASSWORD, 5) });
+    const res = await api()
+      .post('/api/v1/auth/login')
+      .send({ identifier: customer.phone, password: PASSWORD });
+    expect(res.status).toBe(200);
+    const saved = await User.findById(customer._id).select('+passwordHash');
+    expect(bcrypt.getRounds(saved.passwordHash)).toBe(4);
+    expect(await bcrypt.compare(PASSWORD, saved.passwordHash)).toBe(true);
+  });
+
   it('returns the restaurant summary on admin login', async () => {
     const restaurant = await createRestaurant({
       name: 'Barwaaqo Kitchen',
@@ -216,7 +229,9 @@ describe('password reset', () => {
       .post('/api/v1/auth/login')
       .send({ identifier: customer.phone, password: PASSWORD });
 
-    const forgot = await api().post('/api/v1/auth/forgot-password').send({ identifier: customer.phone });
+    const forgot = await api()
+      .post('/api/v1/auth/forgot-password')
+      .send({ identifier: customer.phone });
     expect(forgot.body.data).toEqual({ deliveryMode: 'test' });
     const { code } = sent[sent.length - 1].data;
     expect(code).toMatch(/^\d{6}$/);

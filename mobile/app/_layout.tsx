@@ -13,7 +13,8 @@ import {
   Poppins_600SemiBold,
   Poppins_700Bold,
 } from '@expo-google-fonts/poppins';
-import { AuthProvider } from '../src/store/AuthContext';
+import { AuthProvider, startSessionRestore } from '../src/store/AuthContext';
+import { NotificationAlerts } from '../src/components/NotificationAlerts';
 import { CartProvider } from '../src/store/CartContext';
 import { ToastProvider } from '../src/components/ui/ToastProvider';
 import { ApiConfigErrorScreen } from '../src/components/ApiConfigErrorScreen';
@@ -21,6 +22,7 @@ import { apiConfig } from '../src/config/api';
 import { MAX_FONT_SCALE, colors } from '../src/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+if (!apiConfig.error) startSessionRestore();
 
 // Respect system font size up to 1.3x (UI_UX_GUIDE §3).
 for (const C of [Text, TextInput] as unknown as { defaultProps?: object }[]) {
@@ -58,6 +60,7 @@ export default function RootLayout() {
           <CartProvider>
             <StatusBar style="dark" />
             <ToastProvider>
+              <NotificationAlerts />
               <Stack
                 screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
               />

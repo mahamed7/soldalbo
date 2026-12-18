@@ -1,5 +1,5 @@
 // Catalog hooks (API_DOCUMENTATION §3): screen → hook → catalogApi → client.
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { catalogApi, type RestaurantFilters } from '../../api/catalog';
 import { customerKeys } from './keys';
 
@@ -25,6 +25,8 @@ export function useRestaurants(filters: RestaurantFilters, enabled = true) {
       last.meta && last.meta.page < last.meta.totalPages ? last.meta.page + 1 : undefined,
     staleTime: CATALOG_STALE,
     enabled,
+    // A new filter keeps the old list on screen until the new one arrives.
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -52,6 +54,23 @@ export function useRestaurantMenu(id: string | undefined) {
     enabled: Boolean(id),
     staleTime: 30_000,
   });
+}
+
+/**
+ * Starts loading a restaurant or dish the moment it is tapped, so the next screen often opens
+ * with its data already there.
+ */
+export function usePrefetchCatalog() {
+  const qc = useQueryClient();
+  return {
+    restaurant(id: string) {
+      void qc.prefetchQuery({ queryKey: customerKeys.restaurant(id), queryFn: () => catalogApi.restaurant(id), staleTime: 30_000 });
+      void qc.prefetchQuery({ queryKey: customerKeys.menu(id), queryFn: () => catalogApi.menu(id), staleTime: 30_000 });
+    },
+    menuItem(id: string) {
+      void qc.prefetchQuery({ queryKey: customerKeys.menuItem(id), queryFn: () => catalogApi.menuItem(id), staleTime: 30_000 });
+    },
+  };
 }
 
 export function usePopularItems() {

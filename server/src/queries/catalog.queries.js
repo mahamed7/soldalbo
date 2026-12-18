@@ -1,6 +1,7 @@
 // Catalog read queries (DATABASE_SCHEMA.md §5). Plain functions, explicit parameters, lean results.
 // Visibility rules: restaurants with isActive:false and menu items with isDeleted:true are never returned.
 const mongoose = require('mongoose');
+const env = require('../config/env');
 const { Restaurant, MenuItem } = require('../models');
 const { isOpenNow } = require('../utils/time');
 
@@ -37,10 +38,22 @@ function restaurantFilter({ search, cuisine, fulfillment } = {}) {
   return filter;
 }
 
+// Asked on every home screen, and names rarely change: kept for a minute, or until an admin edits one.
+const NAMES_TTL_MS = 60_000;
+let namesCache;
+
 /** { [restaurantId]: name } for all active restaurants. */
 async function activeRestaurantNames() {
+  // Tests create restaurants directly in the database, so they always read fresh names.
+  if (!env.isTest && namesCache && namesCache.until > Date.now()) return namesCache.names;
   const rows = await Restaurant.find({ isActive: true }).select('name').lean();
-  return new Map(rows.map((r) => [String(r._id), r.name]));
+  const names = new Map(rows.map((r) => [String(r._id), r.name]));
+  namesCache = { names, until: Date.now() + NAMES_TTL_MS };
+  return names;
+}
+
+function forgetRestaurantNames() {
+  namesCache = undefined;
 }
 
 const withRestaurantName = (names) => (item) => ({
@@ -191,6 +204,7 @@ async function restaurantMenu(restaurantId) {
 }
 
 module.exports = {
+  forgetRestaurantNames,
   escapeRegex,
   isObjectId,
   listRestaurants,

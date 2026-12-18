@@ -54,6 +54,7 @@ export function Avatar({ name, imageUrl, size = 40, tone = 'soft', style }: Avat
           style={shape}
           contentFit="cover"
           transition={150}
+          cachePolicy="memory-disk"
           onError={() => setFailed(true)}
         />
       ) : (

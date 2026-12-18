@@ -1,5 +1,6 @@
 // S2-04: menu items and categories of the admin's own restaurant.
 // Tenant rule: every query includes { restaurant: restaurantId }; anything else is 404.
+const mongoose = require('mongoose');
 const ApiError = require('../../utils/ApiError');
 const { objectId } = require('../../validators/common');
 const { Restaurant, MenuItem } = require('../../models');
@@ -121,10 +122,14 @@ function findCategory(restaurant, categoryId) {
 }
 
 async function listCategories(restaurantId) {
-  const restaurant = await loadRestaurant(restaurantId);
-  const counts = await MenuItem.aggregate([
-    { $match: { restaurant: restaurant._id, isDeleted: false } },
-    { $group: { _id: '$categoryId', n: { $sum: 1 } } },
+  const [restaurant, counts] = await Promise.all([
+    loadRestaurant(restaurantId),
+    MenuItem.aggregate([
+      {
+        $match: { restaurant: new mongoose.Types.ObjectId(String(restaurantId)), isDeleted: false },
+      },
+      { $group: { _id: '$categoryId', n: { $sum: 1 } } },
+    ]),
   ]);
   const byId = new Map(counts.map((c) => [String(c._id), c.n]));
   return [...restaurant.menuCategories]

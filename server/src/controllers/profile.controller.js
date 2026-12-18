@@ -17,8 +17,8 @@ exports.changePassword = asyncHandler(async (req, res) => {
 });
 
 exports.listAddresses = asyncHandler(async (req, res) => {
-  const addresses = await profile.listAddresses(req.user._id);
-  ok(res, addresses.map(serialize.address));
+  // authenticate has just loaded this customer, addresses included.
+  ok(res, req.user.addresses.map(serialize.address));
 });
 
 exports.createAddress = asyncHandler(async (req, res) => {

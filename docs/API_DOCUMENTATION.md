@@ -135,6 +135,15 @@ Inactive restaurants and deleted items return 404.
 ```
 Any client-sent price fields are ignored. Response includes `payment.merchantNumber` for zaad/edahab so the app can show "Send $X.XX to merchant number …".
 
+## 5b. Notifications (any logged-in user)
+
+| Method | Path | Body | 200 data |
+|---|---|---|---|
+| GET | `/notifications?limit=30` | — | `{ notifications: [{ id, type, title, body, orderId?, orderNumber?, paymentId?, read, createdAt }], unread }`. A customer sees their own; an admin sees their restaurant's |
+| POST | `/notifications/read` | `{ ids?: string[] }` | `{ unread }`. Without ids, marks all read. Other people's ids are ignored |
+
+See `docs/NOTIFICATIONS.md`.
+
 ## 6. Admin — all require Bearer + role `admin`; every route scoped to `req.user.restaurant`
 
 ### 6.1 Dashboard — owner: Subagent 2 (queries: Subagent 3)

@@ -11,6 +11,7 @@
  */
 const ApiError = require('../../utils/ApiError');
 const { Payment, Order } = require('../../models');
+const notify = require('../notification.service');
 const { ORDER_STATUS: S, PAYMENT_STATUS: P, PAYMENT_METHODS: M } = require('../../constants');
 const { getProvider } = require('./index');
 
@@ -71,6 +72,7 @@ async function move(payment, fromStatuses, update, match = {}) {
   }
   if (!updated) throw ApiError.invalidTransition('This payment changed. Refresh and try again.');
   await syncOrder(updated);
+  notify.paymentChanged(updated);
   return updated;
 }
 

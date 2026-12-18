@@ -79,6 +79,7 @@ export function RemoteImage({
         style={StyleSheet.absoluteFill}
         contentFit="cover"
         transition={150}
+        cachePolicy="memory-disk"
         onError={() => setFailed(true)}
         accessible={Boolean(accessibilityLabel)}
         accessibilityLabel={accessibilityLabel}

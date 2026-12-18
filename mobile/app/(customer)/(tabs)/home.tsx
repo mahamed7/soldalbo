@@ -32,9 +32,11 @@ import {
   useFeaturedRestaurants,
   useOfferItems,
   usePopularItems,
+  usePrefetchCatalog,
   useRestaurants,
 } from '../../../src/hooks/customer/useCatalog';
 import { useAuth } from '../../../src/hooks/useAuth';
+import { NotificationBell } from '../../../src/components/NotificationBell';
 import { useCart } from '../../../src/store/CartContext';
 import { colors, layout, radius, spacing, typography } from '../../../src/theme';
 
@@ -82,15 +84,25 @@ export default function Home() {
     setRefreshing(false);
   };
 
-  const openRestaurant = (id: string) => router.push(`/(customer)/restaurant/${id}`);
-  const openFood = (id: string) => router.push(`/(customer)/food/${id}`);
+  const prefetch = usePrefetchCatalog();
+  const openRestaurant = (id: string) => {
+    prefetch.restaurant(id);
+    router.push(`/(customer)/restaurant/${id}`);
+  };
+  const openFood = (id: string) => {
+    prefetch.menuItem(id);
+    router.push(`/(customer)/food/${id}`);
+  };
   const offerWidth = Math.min(340, width - layout.screenPadding * 2 - spacing.xl);
 
   const header = (
     <View style={styles.padded}>
-      <View style={styles.location} accessible accessibilityLabel={`Location: ${COPY.location}`}>
-        <Ionicons name="location-outline" size={18} color={colors.primary} />
-        <Text style={styles.locationText}>{COPY.location}</Text>
+      <View style={styles.topRow}>
+        <View style={styles.location} accessible accessibilityLabel={`Location: ${COPY.location}`}>
+          <Ionicons name="location-outline" size={18} color={colors.primary} />
+          <Text style={styles.locationText}>{COPY.location}</Text>
+        </View>
+        <NotificationBell onPress={() => router.push('/(customer)/notifications')} />
       </View>
       <Text style={styles.greeting} accessibilityRole="header">
         {firstName ? `${greeting()}, ${firstName}` : greeting()}
@@ -235,6 +247,7 @@ const styles = StyleSheet.create({
   padded: { paddingHorizontal: layout.screenPadding },
   errorWrap: { gap: spacing.xl },
   flexCenter: { flex: 1 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   location: {
     alignSelf: 'flex-start',
     flexDirection: 'row',

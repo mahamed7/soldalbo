@@ -20,6 +20,7 @@ const {
 const { assertTransition } = require('./orderStateMachine');
 const payments = require('./payment/payment.service');
 const walletCharge = require('./payment/walletCharge');
+const notify = require('./notification.service');
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -166,7 +167,9 @@ async function createOrder(customer, body, idempotencyKey) {
     throw err;
   }
 
-  return { order: await loadPopulated(orderId), replay: false };
+  const order = await loadPopulated(orderId);
+  notify.orderPlaced(order);
+  return { order, replay: false };
 }
 
 async function listForCustomer(customerId, { scope, page, limit }) {
@@ -209,6 +212,7 @@ async function applyTransition(order, to, actor, { note, set = {} } = {}) {
     { new: true },
   );
   if (!updated) throw ApiError.invalidTransition('This order changed. Refresh and try again.');
+  notify.orderChanged(updated, to, actor.role, note);
   return updated;
 }
 

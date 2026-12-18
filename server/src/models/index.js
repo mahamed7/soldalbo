@@ -7,4 +7,5 @@ module.exports = {
   RefreshToken: require('./RefreshToken'),
   PasswordReset: require('./PasswordReset'),
   Counter: require('./Counter'),
+  Notification: require('./Notification'),
 };

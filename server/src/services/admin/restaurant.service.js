@@ -3,6 +3,7 @@
 // are enforced by the Restaurant model; its ValidationError becomes 400 with details.
 const ApiError = require('../../utils/ApiError');
 const { Restaurant } = require('../../models');
+const { forgetRestaurantNames } = require('../../queries/catalog.queries');
 
 async function getRestaurant(restaurantId) {
   const restaurant = await Restaurant.findById(restaurantId);
@@ -26,6 +27,7 @@ async function updateProfile(restaurantId, data) {
     }
   }
   await restaurant.save();
+  forgetRestaurantNames();
   return restaurant;
 }
 

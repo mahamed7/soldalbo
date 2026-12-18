@@ -32,7 +32,7 @@ import {
 } from '../../../src/components/customer';
 import type { RestaurantFilters } from '../../../src/api/catalog';
 import { CUISINES } from '../../../src/constants/cuisines';
-import { useRestaurants, useSearch } from '../../../src/hooks/customer/useCatalog';
+import { usePrefetchCatalog, useRestaurants, useSearch } from '../../../src/hooks/customer/useCatalog';
 import { useDebouncedValue } from '../../../src/hooks/customer/useDebouncedValue';
 import { useCart } from '../../../src/store/CartContext';
 import { colors, layout, spacing, typography } from '../../../src/theme';
@@ -63,6 +63,7 @@ function matches(r: RestaurantSummary, filters: RestaurantFilters) {
 export default function Explore() {
   const params = useLocalSearchParams<{ focus?: string; cuisine?: string }>();
   const cart = useCart();
+  const prefetch = usePrefetchCatalog();
   const searchRef = useRef<TextInputInstance>(null);
   const [query, setQuery] = useState('');
   const [quick, setQuick] = useState<Quick>('all');
@@ -230,13 +231,19 @@ export default function Explore() {
     if (item.type === 'restaurant') {
       return (
         <View style={styles.padded}>
-          <RestaurantCard restaurant={item.restaurant} onPress={() => router.push(`/(customer)/restaurant/${item.restaurant.id}`)} />
+          <RestaurantCard restaurant={item.restaurant} onPress={() => {
+            prefetch.restaurant(item.restaurant.id);
+            router.push(`/(customer)/restaurant/${item.restaurant.id}`);
+          }} />
         </View>
       );
     }
     return (
       <View style={styles.padded}>
-        <FoodRow item={item.item} onPress={() => router.push(`/(customer)/food/${item.item.id}`)} />
+        <FoodRow item={item.item} onPress={() => {
+          prefetch.menuItem(item.item.id);
+          router.push(`/(customer)/food/${item.item.id}`);
+        }} />
         {item.item.restaurantName ? <Text style={styles.dishRestaurant}>{item.item.restaurantName}</Text> : null}
       </View>
     );

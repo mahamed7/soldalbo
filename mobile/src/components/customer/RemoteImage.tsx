@@ -60,6 +60,7 @@ export function RemoteImage({
           style={StyleSheet.absoluteFill}
           contentFit={contentFit}
           transition={150}
+          cachePolicy="memory-disk"
           onError={() => setFailedUrl(url ?? null)}
           accessible={false}
         />

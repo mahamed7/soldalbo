@@ -32,6 +32,7 @@ import {
   useSetAcceptingOrders,
 } from '../../../src/hooks/admin';
 import { useAuth } from '../../../src/hooks/useAuth';
+import { NotificationBell } from '../../../src/components/NotificationBell';
 import { colors, layout, radius, spacing, typography } from '../../../src/theme';
 import { formatMoney } from '../../../src/utils/formatMoney';
 
@@ -264,9 +265,12 @@ function DashboardHeader({
   const dot = accepting ? (openNow ? colors.success : colors.warning) : colors.error;
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-      <Text style={styles.greeting} accessibilityRole="header" numberOfLines={1}>
-        {greeting}
-      </Text>
+      <View style={styles.greetingRow}>
+        <Text style={[styles.greeting, styles.flex]} accessibilityRole="header" numberOfLines={1}>
+          {greeting}
+        </Text>
+        <NotificationBell color={colors.white} onPress={() => router.push('/(admin)/notifications')} />
+      </View>
       <Text style={styles.subtitle} numberOfLines={1}>
         {subtitle}
       </Text>
@@ -348,6 +352,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.lg,
     gap: spacing.xxs,
   },
+  greetingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   greeting: { ...typography.h2, color: colors.white },
   subtitle: { ...typography.caption, color: colors.border },
   toggle: {
