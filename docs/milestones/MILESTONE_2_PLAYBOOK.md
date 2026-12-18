@@ -51,7 +51,7 @@ If time is short, skip the customer order and keep rows 1–4: they carry the ma
 ## 4. Question bank: one minute each
 
 ### Login and security
-1. **How is the password stored?** As a bcrypt hash (`hashPassword` in `server/src/services/auth.service.js`, cost 12). bcrypt adds a random salt and is slow on purpose, so a leaked database does not reveal passwords. At login, `bcrypt.compare` checks the typed password against the hash.
+1. **How is the password stored?** As a bcrypt hash (`hashPassword` in `server/src/services/auth.service.js`, cost 10). bcrypt adds a random salt and is slow on purpose, so a leaked database does not reveal passwords. At login, `bcrypt.compare` checks the typed password against the hash.
 2. **What does login give back?** An **access token** (a JWT, valid 15 minutes) and a **refresh token** (30 days, stored hashed in the `refreshtokens` collection).
 3. **Where does the app keep the tokens?** `mobile/src/api/tokenStore.ts`: Expo **SecureStore** on the phone (encrypted by Android). That is why the user stays logged in after closing the app.
 4. **What happens when the access token expires?** The axios client (`src/api/client.ts`) gets a 401, calls `/auth/refresh` once with the refresh token, saves the new pair and repeats the request. If refreshing fails, the app goes to the Welcome screen.

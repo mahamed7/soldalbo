@@ -123,6 +123,8 @@ More setup detail is in `docs/INTEGRATION_GUIDE.md` §7. What is done so far is 
 
 **Milestone 1 (9 Dec 2026):** `docs/milestones/MILESTONE_1_PLAYBOOK.md` (what to show, Atlas, Postman, GitHub) `docs/milestones/MILESTONE_1_PITCH_AND_QA.md` (pitch script, question bank) and `docs/milestones/MILESTONE_1_TEAM_SPLIT.md` (who does what, GitHub steps for each member). Postman files: `server/postman/`. Pitch deck: `docs/milestones/SoDalbo-Pitch-Milestone1.pptx`.
 
+**Milestone 2 (23 Dec 2026):** `docs/milestones/MILESTONE_2_PLAYBOOK.md`. **Milestone 3 (30 Dec 2026):** `docs/milestones/MILESTONE_3_PLAYBOOK.md` (both: demo script, setup, question bank).
+
 ## Read more
 
 1. `docs/PROJECT_MASTER.md`: scope, decisions, team rules
