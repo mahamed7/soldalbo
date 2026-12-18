@@ -20,6 +20,9 @@ services:
         sync: false
       - key: JWT_ACCESS_SECRET
         generateValue: true
+      # Render puts three proxies in front of the server (checked in the request log).
+      - key: TRUST_PROXY
+        value: 3
       - key: STORAGE
         value: database
       # The phone app needs no CORS. Put a web address here only if a web version is hosted.

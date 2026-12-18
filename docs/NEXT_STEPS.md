@@ -2,16 +2,17 @@
 
 Written 18 December 2026. Tick each box when it is done.
 
-**Where we are:** the project is ready for hosting, but the server is **not online** and the APK is **not built**. The server comes first, because the APK stores its address.
+**Where we are:** the server is **online** at `https://sodalbo-api.onrender.com` (18 December). The APK is **not finished**.
 
 **Checked:** 227 server tests pass, the server starts in production mode on the PC, and the Android app code bundles without errors.
-**Not checked:** anything on Render, the APK itself, and a real SifaloPay payment.
+The online server answers, reads the database and refuses requests without a token.
+**Not checked:** the APK itself and a real SifaloPay payment.
 
 ---
 
 ## Part 1: Put the server online
 
-- [ ] **1. Push the hosting changes.** Render takes the code from GitHub. In the project folder, run these one at a time:
+- [x] **1. Push the hosting changes.** Render takes the code from GitHub. In the project folder, run these one at a time:
 
   ```powershell
   git add -A
@@ -27,11 +28,11 @@ Written 18 December 2026. Tick each box when it is done.
   git push origin main
   ```
 
-- [ ] **2. Create the server on Render.** Sign in at https://render.com with GitHub. Choose **New > Blueprint**, then the `soldalbo` repository. Render reads `render.yaml` by itself.
-- [ ] **3. Paste the database address.** When Render asks for `MONGODB_URI`, copy the value from `server/.env`. Never put it in a chat or on GitHub.
-- [ ] **4. Let Render reach Atlas.** In Render, open the service, then **Connect > Outbound**. Add each address range in Atlas under **Network Access**. The first start can fail before this is done: choose **Manual Deploy** to try again.
-- [ ] **5. Check it.** Open `https://YOUR-ADDRESS.onrender.com/api/v1/health`. It must show `"db":"up"`.
-- [ ] **6. Check the visitor address.** Use the app or the health page, then look at the Render log. The address at the start of the line must be your own public address. If it is not, add `TRUST_PROXY` = `2` in Render under Environment, then try `3`. Otherwise all users share one request limit.
+- [x] **2. Create the server on Render.** Sign in at https://render.com with GitHub. Choose **New > Blueprint**, then the `soldalbo` repository. Render reads `render.yaml` by itself.
+- [x] **3. Paste the database address.** When Render asks for `MONGODB_URI`, copy the value from `server/.env`. Never put it in a chat or on GitHub.
+- [x] **4. Let Render reach Atlas.** In Render, open the service, then **Connect > Outbound**. Add each address range in Atlas under **Network Access**. The first start can fail before this is done: choose **Manual Deploy** to try again.
+- [x] **5. Check it.** Open `https://YOUR-ADDRESS.onrender.com/api/v1/health`. It must show `"db":"up"`.
+- [x] **6. Check the visitor address.** Use the app or the health page, then look at the Render log. The address at the start of the line must be your own public address. Done: `TRUST_PROXY` is `3`. Otherwise all users would share one request limit.
 
 ## Part 2: Build the APK
 
