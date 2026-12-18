@@ -96,7 +96,7 @@ Coverage target: ≥ 80 % lines for `services/` and `middleware/`; every endpoin
 Where they live: T-E2E-01, -02 and -04 are in `server/tests/e2e/workflow.test.js`. T-E2E-03 is in `server/tests/payments/payments.test.js` ("marks refunds only for…"), and `workflow.test.js` adds a cancel-after-accept refund.
 
 ## 3. Mobile component tests
-Button states, TextField error display, QuantityStepper bounds, CartContext (single-restaurant rule, persistence, totals), StatusBadge mapping, admin StatusUpdateSheet shows only valid next statuses.
+Button states, TextField error display, QuantityStepper bounds, CartContext (one basket per restaurant, persistence, totals), StatusBadge mapping, admin StatusUpdateSheet shows only valid next statuses.
 
 ## 4. Results log
 

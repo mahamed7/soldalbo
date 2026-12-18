@@ -87,7 +87,7 @@ export default function RestaurantScreen() {
   const restaurantQuery = useRestaurant(id);
   const menuQuery = useRestaurantMenu(id);
   const cart = useCart();
-  const { add, dialog } = useAddToCart({ toastOffset: cart.isEmpty ? undefined : VIEW_CART_BAR_HEIGHT + spacing.lg });
+  const add = useAddToCart({ toastOffset: cart.isEmpty ? undefined : VIEW_CART_BAR_HEIGHT + spacing.lg });
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   const tabsRef = useRef<ScrollViewInstance>(null);
@@ -333,7 +333,6 @@ export default function RestaurantScreen() {
 
       <BackButton top={insets.top + spacing.xs} />
       <ViewCartBar style={[styles.cartBar, { bottom: insets.bottom + spacing.sm }]} />
-      {dialog}
     </Screen>
   );
 }

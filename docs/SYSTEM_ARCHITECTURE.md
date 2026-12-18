@@ -14,7 +14,7 @@
 │   app/(admin)     Bottom tabs: Dashboard · Orders · Menu · More   + stack screens │
 │                                                                                    │
 │  src/store/AuthContext  ── tokens in expo-secure-store, role → route group        │
-│  src/store/CartContext  ── single-restaurant cart in AsyncStorage                 │
+│  src/store/CartContext  ── cart, one basket per restaurant, AsyncStorage          │
 │  src/api/client.ts      ── axios, auth header, 401 → refresh → retry, envelope    │
 │  React Query            ── caching, polling (order tracking, admin orders)        │
 └───────────────────────────────────────┬───────────────────────────────────────────┘

@@ -1,6 +1,6 @@
-// C9 Cart (UI_UX_GUIDE §7): restaurant header, CartItemRows (remove with Undo toast), "Add more
-// items", note for the restaurant, summary (subtotal, delivery fee "Calculated at checkout",
-// total so far), min-order / closed / unavailable warnings, Continue to checkout.
+// C9 Cart (UI_UX_GUIDE §7): one section per restaurant, each with its CartItemRows (remove with
+// Undo toast), "Add more items", note, min-order / closed / unavailable warnings, subtotal and its
+// own checkout button, because each restaurant gets its own order.
 // Prices here are display-only: the server reprices when the order is placed.
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -22,17 +22,12 @@ import {
 } from '../../src/components/ui';
 import { CartItemRow, OfflineBanner, pluralize, prepRange } from '../../src/components/customer';
 import { useRestaurant } from '../../src/hooks/customer/useCatalog';
-import { MAX_NOTE_LENGTH, useCart } from '../../src/store/CartContext';
+import { MAX_NOTE_LENGTH, useCart, type CartBasketView } from '../../src/store/CartContext';
 import { colors, fonts, spacing, typography } from '../../src/theme';
 import { formatMoney } from '../../src/utils/formatMoney';
 
-const FOOTER_TOAST_OFFSET = 88;
-
 export default function Cart() {
   const cart = useCart();
-  const toast = useToast();
-  const restaurantQuery = useRestaurant(cart.restaurant?.id);
-  const restaurant = restaurantQuery.data;
 
   if (!cart.hydrated) {
     return (
@@ -42,7 +37,7 @@ export default function Cart() {
     );
   }
 
-  if (cart.isEmpty || !cart.restaurant) {
+  if (cart.isEmpty) {
     return (
       <Screen header={<AppHeader title="Your cart" />} contentContainerStyle={styles.center}>
         <EmptyState
@@ -57,40 +52,65 @@ export default function Cart() {
     );
   }
 
-  const cartRestaurant = cart.restaurant;
+  const several = cart.baskets.length > 1;
+  return (
+    <Screen scroll header={<AppHeader title="Your cart" />} contentContainerStyle={styles.content}>
+      {several ? (
+        <Banner
+          tone="info"
+          title={`You're ordering from ${cart.baskets.length} restaurants`}
+          message="Check out each restaurant separately. Each one prepares, delivers and charges for its own order."
+          testID="cart-several"
+        />
+      ) : null}
+      {cart.baskets.map((basket, i) => (
+        <View key={basket.restaurant.id} style={styles.basket}>
+          {i > 0 ? <Divider spacing={spacing.xs} /> : null}
+          <BasketSection basket={basket} index={i} several={several} />
+        </View>
+      ))}
+      <TextLink
+        label="Order from another restaurant"
+        leftIcon="add"
+        onPress={() => router.navigate('/(customer)/(tabs)/home')}
+        style={styles.addMore}
+        testID="cart-add-restaurant"
+      />
+    </Screen>
+  );
+}
+
+/** One restaurant's dishes with its own note, warnings, total and checkout button. */
+function BasketSection({ basket, index, several }: { basket: CartBasketView; index: number; several: boolean }) {
+  const cart = useCart();
+  const toast = useToast();
+  const restaurantQuery = useRestaurant(basket.restaurant.id);
+  const restaurant = restaurantQuery.data;
+  const { id, name, logoUrl } = basket.restaurant;
+  const testID = (part: string) => (index === 0 ? `cart-${part}` : `cart-${part}-${index}`);
+
   const minOrder = restaurant?.minOrderCents ?? 0;
-  const belowMin = cart.subtotalCents < minOrder;
+  const belowMin = basket.subtotalCents < minOrder;
   const closed = restaurant ? !restaurant.isOpenNow : false;
-  const blocked = belowMin || closed || cart.hasUnavailable || !restaurant;
+  const blocked = belowMin || closed || basket.hasUnavailable || !restaurant;
 
   const onRemove = (key: string) => {
     const removed = cart.removeLine(key);
     if (!removed) return;
     toast.show(`Removed ${removed.line.name}`, {
       action: { label: 'Undo', onPress: () => cart.restoreLine(removed) },
-      bottomOffset: FOOTER_TOAST_OFFSET,
     });
   };
 
-  const footer = (
-    <Button
-      title={`Continue to checkout · ${formatMoney(cart.subtotalCents)}`}
-      onPress={() => router.push('/(customer)/checkout')}
-      disabled={blocked}
-      accessibilityHint={blocked ? 'Fix the warnings above to continue' : undefined}
-      testID="cart-checkout"
-    />
-  );
-
   return (
-    <Screen scroll header={<AppHeader title="Your cart" />} footer={footer} contentContainerStyle={styles.content}>
+    <>
       <OfflineBanner error={restaurantQuery.error} />
 
       <View style={styles.restaurant}>
-        <Avatar name={cartRestaurant.name} imageUrl={assetUrl(restaurant?.logoUrl ?? cartRestaurant.logoUrl)} size={48} />
+        <Avatar name={name} imageUrl={assetUrl(restaurant?.logoUrl ?? logoUrl)} size={48} />
         <View style={styles.flex}>
-          <Text style={styles.restaurantName} numberOfLines={1}>
-            {cartRestaurant.name}
+          <Text style={styles.restaurantName} numberOfLines={1} accessibilityRole="header">
+            {name}
           </Text>
           {restaurant ? (
             <Text style={styles.meta} numberOfLines={1}>
@@ -103,14 +123,14 @@ export default function Cart() {
       </View>
 
       <Card padding={spacing.md} style={styles.lines}>
-        {cart.lines.map((line, i) => (
+        {basket.lines.map((line, i) => (
           <View key={line.key}>
             {i > 0 ? <Divider /> : null}
             <CartItemRow
               line={line}
               onChangeQuantity={(q) => cart.setQuantity(line.key, q)}
               onRemove={() => onRemove(line.key)}
-              testID={`cart-line-${i}`}
+              testID={testID(`line-${i}`)}
             />
           </View>
         ))}
@@ -119,77 +139,78 @@ export default function Cart() {
       <TextLink
         label="Add more items"
         leftIcon="add"
-        onPress={() => router.navigate(`/(customer)/restaurant/${cartRestaurant.id}`)}
+        onPress={() => router.navigate(`/(customer)/restaurant/${id}`)}
+        accessibilityLabel={`Add more items from ${name}`}
         style={styles.addMore}
-        testID="cart-add-more"
+        testID={testID('add-more')}
       />
 
       <TextArea
-        label="Note for the restaurant (optional)"
+        label={several ? `Note for ${name} (optional)` : 'Note for the restaurant (optional)'}
         placeholder="e.g. Please call when you arrive"
-        value={cart.note}
-        onChangeText={cart.setNote}
+        value={basket.note}
+        onChangeText={(note) => cart.setNote(id, note)}
         maxLength={MAX_NOTE_LENGTH}
-        testID="cart-note"
+        testID={testID('note')}
       />
 
-      {cart.hasUnavailable ? (
+      {basket.hasUnavailable ? (
         <Banner
           tone="error"
           title="Some items are no longer available"
           message="Remove them to continue."
-          testID="cart-unavailable"
+          testID={testID('unavailable')}
         />
       ) : null}
       {closed ? (
         <Banner
           tone="warning"
-          title={`${cartRestaurant.name} is closed now`}
+          title={`${name} is closed now`}
           message="You can check out when the restaurant opens."
-          testID="cart-closed"
+          testID={testID('closed')}
         />
       ) : null}
       {belowMin ? (
         <Banner
           tone="warning"
           title={`Minimum order is ${formatMoney(minOrder)}`}
-          message={`Add ${formatMoney(minOrder - cart.subtotalCents)} more to continue.`}
-          testID="cart-min-order"
+          message={`Add ${formatMoney(minOrder - basket.subtotalCents)} more to continue.`}
+          testID={testID('min-order')}
         />
       ) : null}
       {restaurantQuery.isError && !restaurant ? (
-        <Banner
-          tone="error"
-          message="We couldn't check the restaurant. Tap Try again below before checking out."
-        />
+        <>
+          <Banner tone="error" message={`We couldn't check ${name}. Try again before checking out.`} />
+          <Button title="Try again" variant="outline" onPress={() => void restaurantQuery.refetch()} />
+        </>
       ) : null}
 
       <Card style={styles.summary}>
         <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Subtotal ({pluralize(cart.itemCount, 'item')})</Text>
-          <PriceText cents={cart.subtotalCents} />
+          <Text style={styles.totalLabel}>Subtotal ({pluralize(basket.itemCount, 'item')})</Text>
+          <PriceText cents={basket.subtotalCents} />
         </View>
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Delivery fee</Text>
-          <Text style={styles.summaryMuted}>Calculated at checkout</Text>
-        </View>
-        <Divider spacing={spacing.xxs} />
-        <View style={styles.summaryRow}>
-          <Text style={styles.totalLabel}>Total so far</Text>
-          <PriceText cents={cart.subtotalCents} />
-        </View>
-        <Text style={styles.note}>Prices are confirmed by the restaurant when you place the order.</Text>
+        <Text style={styles.note}>
+          Any delivery fee is added at checkout. The restaurant confirms prices when you place the order.
+        </Text>
       </Card>
-      {restaurantQuery.isError && !restaurant ? (
-        <Button title="Try again" variant="outline" onPress={() => void restaurantQuery.refetch()} />
-      ) : null}
-    </Screen>
+
+      <Button
+        title={`${several ? 'Check out this order' : 'Continue to checkout'} · ${formatMoney(basket.subtotalCents)}`}
+        onPress={() => router.push({ pathname: '/(customer)/checkout', params: { restaurantId: id } })}
+        disabled={blocked}
+        accessibilityLabel={`Check out ${name}, ${formatMoney(basket.subtotalCents)}`}
+        accessibilityHint={blocked ? 'Fix the warnings above to continue' : undefined}
+        testID={testID('checkout')}
+      />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   center: { justifyContent: 'center' },
   content: { gap: spacing.md },
+  basket: { gap: spacing.md },
   flex: { flex: 1 },
   restaurant: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   restaurantName: { ...typography.h3, color: colors.charcoal },
@@ -198,8 +219,6 @@ const styles = StyleSheet.create({
   addMore: { alignSelf: 'flex-start' },
   summary: { gap: spacing.xs },
   summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  summaryLabel: { ...typography.body, color: colors.textSecondary, flexShrink: 1 },
-  summaryMuted: { ...typography.caption, color: colors.textSecondary },
-  totalLabel: { ...typography.h3, fontFamily: fonts.semibold, color: colors.charcoal },
+  totalLabel: { ...typography.h3, fontFamily: fonts.semibold, color: colors.charcoal, flexShrink: 1 },
   note: { ...typography.caption, color: colors.textSecondary },
 });

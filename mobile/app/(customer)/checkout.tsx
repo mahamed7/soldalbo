@@ -1,4 +1,5 @@
-// C10 Checkout (UI_UX_GUIDE §7). Cards: 1) Contact (prefilled, editable); 2) How do you want it?
+// C10 Checkout (UI_UX_GUIDE §7) for ONE restaurant's basket (param restaurantId); other baskets
+// stay in the cart. Cards: 1) Contact (prefilled, editable); 2) How do you want it?
 // Pickup / Delivery limited to what the restaurant offers — pickup shows the restaurant address,
 // delivery needs a saved address (district + landmark) or a new one; 3) Payment — only the
 // restaurant's enabled methods; 4) Order summary — items, subtotal, delivery fee, total and the
@@ -9,7 +10,7 @@
 // ITEM_UNAVAILABLE (marks cart lines), MIN_ORDER_NOT_MET, FULFILLMENT_NOT_AVAILABLE and
 // PAYMENT_METHOD_NOT_AVAILABLE get their own messages.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { AppError } from '../../src/api/client';
 import { MAX_ADDRESSES } from '../../src/api/profile';
@@ -104,7 +105,9 @@ function toOrderAddress(a: Address): NonNullable<PlaceOrderBody['deliveryAddress
 export default function Checkout() {
   const { user } = useAuth();
   const cart = useCart();
-  const restaurantQuery = useRestaurant(cart.restaurant?.id);
+  const { restaurantId } = useLocalSearchParams<{ restaurantId?: string }>();
+  const basket = restaurantId ? cart.baskets.find((b) => b.restaurant.id === restaurantId) : cart.baskets[0];
+  const restaurantQuery = useRestaurant(basket?.restaurant.id);
   const addressesQuery = useAddresses();
   const placeOrder = usePlaceOrder();
 
@@ -196,7 +199,7 @@ export default function Checkout() {
     }
   }
 
-  if (cart.hydrated && (cart.isEmpty || !cart.restaurant)) {
+  if (cart.hydrated && !basket) {
     return (
       <Screen header={<AppHeader title="Checkout" />} contentContainerStyle={styles.center}>
         <EmptyState
@@ -210,7 +213,7 @@ export default function Checkout() {
     );
   }
 
-  if (!cart.hydrated || restaurantQuery.isPending) {
+  if (!basket || restaurantQuery.isPending) {
     return (
       <Screen header={<AppHeader title="Checkout" />}>
         <LoadingState variant="list" count={3} label="Loading checkout" />
@@ -233,11 +236,11 @@ export default function Checkout() {
   const methods = enabledMethods(restaurant);
   const delivery = fulfillment === 'delivery';
   const deliveryFeeCents = delivery ? restaurant.deliveryFeeCents : 0;
-  const totalCents = cart.subtotalCents + deliveryFeeCents;
-  const belowMin = cart.subtotalCents < restaurant.minOrderCents;
+  const totalCents = basket.subtotalCents + deliveryFeeCents;
+  const belowMin = basket.subtotalCents < restaurant.minOrderCents;
   const selectedAddress = addresses.find((a) => a.id === addressId) ?? null;
   const blocked =
-    !restaurant.isOpenNow || belowMin || cart.hasUnavailable || methods.length === 0 || !fulfillment;
+    !restaurant.isOpenNow || belowMin || basket.hasUnavailable || methods.length === 0 || !fulfillment;
 
   const validate = () => {
     let ok = true;
@@ -262,7 +265,9 @@ export default function Checkout() {
     return ok;
   };
 
-  const handleError = (err: unknown) => {
+  const handleError = (err: unknown, orderedFrom: string) => {
+    // A retried order may belong to another restaurant than the one on this screen.
+    const who = orderedFrom === restaurant.id ? restaurant.name : 'The restaurant';
     if (!(err instanceof AppError)) {
       setProblem({ title: "We couldn't confirm your order", message: 'Your attempt is saved. Retry it to check whether the restaurant received it.' });
       return;
@@ -282,7 +287,7 @@ export default function Checkout() {
     switch (err.code) {
       case 'RESTAURANT_CLOSED':
         void restaurantQuery.refetch();
-        setProblem({ title: `${restaurant.name} is closed right now`, message: 'Try again when the restaurant opens.' });
+        setProblem({ title: `${who} is closed right now`, message: 'Try again when the restaurant opens.' });
         break;
       case 'ITEM_UNAVAILABLE': {
         const ids = details.map((d) => d.menuItemId).filter((v): v is string => Boolean(v));
@@ -308,7 +313,7 @@ export default function Checkout() {
         void restaurantQuery.refetch();
         setFulfillment(null);
         setProblem({
-          title: `${restaurant.name} doesn't offer ${fulfillment ?? 'this'} right now`,
+          title: `${who} doesn't offer ${fulfillment ?? 'this'} right now`,
           message: 'Choose another option and try again.',
         });
         break;
@@ -355,10 +360,10 @@ export default function Checkout() {
       body = pendingAttempt.body;
       attempt = pendingAttempt;
     } else {
-      if (!validate() || !fulfillment || !method || !cart.restaurant || !user?.id) return;
+      if (!validate() || !fulfillment || !method || !user?.id) return;
       body = {
-        restaurantId: cart.restaurant.id,
-        items: cart.lines.map((l) => ({
+        restaurantId: basket.restaurant.id,
+        items: basket.lines.map((l) => ({
           menuItemId: l.menuItemId,
           quantity: l.quantity,
           ...(l.specialInstructions ? { specialInstructions: l.specialInstructions } : {}),
@@ -367,7 +372,7 @@ export default function Checkout() {
         ...(delivery && selectedAddress ? { deliveryAddress: toOrderAddress(selectedAddress) } : {}),
         contact: { name: name.trim(), phone: normalizePhone(phone)! },
         paymentMethod: method,
-        ...(cart.note.trim() ? { customerNote: cart.note.trim() } : {}),
+        ...(basket.note.trim() ? { customerNote: basket.note.trim() } : {}),
       };
       attempt = {
         userId: user.id,
@@ -390,22 +395,24 @@ export default function Checkout() {
       const order = await placeOrder.mutateAsync({ body, idempotencyKey: attempt.idempotencyKey });
       if (user?.id) await clearPendingOrderAttempt(user.id).catch(() => undefined);
       setPendingAttempt(null);
-      const currentFingerprint = cart.restaurant
+      // A retried order may belong to another basket than the one on this screen.
+      const ordered = cart.baskets.find((b) => b.restaurant.id === body.restaurantId);
+      const currentFingerprint = ordered
         ? orderCartFingerprint({
-            restaurantId: cart.restaurant.id,
-            items: cart.lines.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity, specialInstructions: l.specialInstructions || undefined })),
+            restaurantId: ordered.restaurant.id,
+            items: ordered.lines.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity, specialInstructions: l.specialInstructions || undefined })),
             fulfillmentType: 'pickup',
             contact: { name: '', phone: '' },
             paymentMethod: 'cash',
-            ...(cart.note.trim() ? { customerNote: cart.note.trim() } : {}),
+            ...(ordered.note.trim() ? { customerNote: ordered.note.trim() } : {}),
           })
         : '';
-      if (currentFingerprint === attempt.cartFingerprint) cart.clearCart();
-      // Back from the confirmation goes home, not to the (now empty) cart.
+      if (currentFingerprint === attempt.cartFingerprint) cart.clearBasket(body.restaurantId);
+      // Back from the confirmation goes home, not to this finished checkout.
       if (router.canDismiss()) router.dismissAll();
       router.push(`/(customer)/order/confirmation/${order.id}`);
     } catch (err) {
-      handleError(err);
+      handleError(err, body.restaurantId);
     } finally {
       placing.current = false;
     }
@@ -584,12 +591,12 @@ export default function Checkout() {
         <View style={styles.cardHeader}>
           <Text style={styles.cardTitle}>Order summary</Text>
           <TextLink
-            label={showItems ? 'Hide items' : `Show ${pluralize(cart.itemCount, 'item')}`}
+            label={showItems ? 'Hide items' : `Show ${pluralize(basket.itemCount, 'item')}`}
             onPress={() => setShowItems((v) => !v)}
           />
         </View>
         {showItems
-          ? cart.lines.map((l) => (
+          ? basket.lines.map((l) => (
               <View key={l.key} style={styles.row}>
                 <Text style={[styles.caption, styles.flex]} numberOfLines={2}>
                   {l.quantity}× {l.name}
@@ -601,7 +608,7 @@ export default function Checkout() {
           : null}
         <View style={styles.row}>
           <Text style={styles.label}>Subtotal</Text>
-          <PriceText cents={cart.subtotalCents} />
+          <PriceText cents={basket.subtotalCents} />
         </View>
         {delivery ? (
           <View style={styles.row}>
@@ -617,13 +624,13 @@ export default function Checkout() {
         {restaurant.minOrderCents > 0 ? (
           <Text style={[styles.caption, belowMin && styles.error]}>
             Minimum order {formatMoney(restaurant.minOrderCents)} (before delivery fee)
-            {belowMin ? ` — add ${formatMoney(restaurant.minOrderCents - cart.subtotalCents)} more.` : '.'}
+            {belowMin ? ` — add ${formatMoney(restaurant.minOrderCents - basket.subtotalCents)} more.` : '.'}
           </Text>
         ) : null}
         <Text style={styles.muted}>The restaurant confirms prices when you place the order.</Text>
       </Card>
 
-      {cart.hasUnavailable && !problem ? (
+      {basket.hasUnavailable && !problem ? (
         <Banner tone="error" title="Some items are no longer available" message="Remove them from your cart to continue." />
       ) : null}
       {problem ? (

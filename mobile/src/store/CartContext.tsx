@@ -1,16 +1,17 @@
 /**
- * CartContext (S1-03) — single-restaurant cart, persisted in AsyncStorage.
+ * CartContext (S1-03) — the customer's cart, persisted in AsyncStorage.
  *
  * Rules (PROJECT_MASTER / UI_UX_GUIDE C8–C9):
- * - One restaurant at a time. `addItem` from another restaurant returns
- *   `{ status: 'different_restaurant' }`; the screen shows "Start a new cart?" and, on confirm,
- *   calls `addItem(input, { replace: true })`.
- * - Quantity 1–50 per line, at most 30 lines (same limits as server/src/validators/order.schemas.js).
+ * - The cart holds one basket per restaurant, so dishes from several restaurants stay side by side.
+ *   Each basket is checked out as its own order: every restaurant has its own minimum, delivery
+ *   fee, payment methods and kitchen.
+ * - Quantity 1–50 per line, at most 30 lines per basket (same limits as
+ *   server/src/validators/order.schemas.js).
  * - The same item with the same instructions is one line; different instructions make a new line.
  * - Prices here are display-only: the server reprices every order.
  * - The cart belongs to the signed-in customer: when another customer signs in on the device,
  *   the stored cart is dropped.
- * - `clearCart()` after an order is placed.
+ * - `clearBasket(restaurantId)` after that restaurant's order is placed.
  *
  * Use it with `useCart()`.
  */
@@ -53,11 +54,17 @@ export interface CartLine {
   unavailable?: boolean;
 }
 
+/** What the customer wants from one restaurant: becomes one order. */
+export interface CartBasket {
+  restaurant: CartRestaurant;
+  lines: CartLine[];
+  /** Note for this restaurant. */
+  note: string;
+}
+
 export interface CartState {
   ownerId: string | null;
-  restaurant: CartRestaurant | null;
-  lines: CartLine[];
-  note: string;
+  baskets: CartBasket[];
 }
 
 export interface AddItemInput {
@@ -69,36 +76,45 @@ export interface AddItemInput {
 
 export type AddResult =
   | { status: 'added'; line: CartLine; clamped: boolean }
-  | { status: 'different_restaurant'; currentRestaurant: CartRestaurant }
   | { status: 'max_lines' }
   | { status: 'max_quantity'; line: CartLine };
 
 export interface RemovedLine {
   line: CartLine;
   index: number;
+  /** The basket it came from, so Undo also works after its last line was removed. */
   restaurant: CartRestaurant;
+  note: string;
+  basketIndex: number;
+}
+
+/** A basket with its totals, for the screens. */
+export interface CartBasketView extends CartBasket {
+  itemCount: number;
+  subtotalCents: number;
+  hasUnavailable: boolean;
 }
 
 export interface CartContextValue {
   /** False until the stored cart has been read. */
   hydrated: boolean;
-  restaurant: CartRestaurant | null;
-  lines: CartLine[];
-  note: string;
+  /** One per restaurant, in the order they were started. */
+  baskets: CartBasketView[];
+  /** Totals over every basket. */
   itemCount: number;
   subtotalCents: number;
   isEmpty: boolean;
-  hasUnavailable: boolean;
-  addItem: (input: AddItemInput, options?: { replace?: boolean }) => AddResult;
+  addItem: (input: AddItemInput) => AddResult;
   setQuantity: (key: string, quantity: number) => void;
   removeLine: (key: string) => RemovedLine | null;
   restoreLine: (removed: RemovedLine) => void;
-  setNote: (note: string) => void;
+  setNote: (restaurantId: string, note: string) => void;
   markUnavailable: (menuItemIds: string[]) => void;
-  clearCart: () => void;
+  /** After that restaurant's order is placed; the other baskets stay. */
+  clearBasket: (restaurantId: string) => void;
 }
 
-export const EMPTY_CART: CartState = { ownerId: null, restaurant: null, lines: [], note: '' };
+export const EMPTY_CART: CartState = { ownerId: null, baskets: [] };
 
 const clampQuantity = (n: number) =>
   Math.min(MAX_LINE_QUANTITY, Math.max(1, Math.floor(Number.isFinite(n) ? n : 1)));
@@ -106,54 +122,70 @@ const clampQuantity = (n: number) =>
 export const lineKey = (menuItemId: string, instructions: string) =>
   `${menuItemId}::${instructions.trim().toLowerCase()}`;
 
-/** Empty carts never keep a restaurant or a note. */
+/** A basket without lines is gone. */
 function normalize(state: CartState): CartState {
-  if (state.lines.length > 0) return state;
-  return { ...state, restaurant: null, note: '' };
+  if (state.baskets.every((b) => b.lines.length > 0)) return state;
+  return { ...state, baskets: state.baskets.filter((b) => b.lines.length > 0) };
 }
 
-/** Reads whatever was stored; anything malformed becomes an empty cart. */
+const mapLines = (state: CartState, change: (line: CartLine) => CartLine): CartState => ({
+  ...state,
+  baskets: state.baskets.map((b) => ({ ...b, lines: b.lines.map(change) })),
+});
+
+function parseLines(value: unknown): CartLine[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter(
+      (l): l is CartLine =>
+        !!l &&
+        typeof l.menuItemId === 'string' &&
+        typeof l.name === 'string' &&
+        Number.isInteger(l.unitPriceCents) &&
+        Number.isFinite(l.quantity),
+    )
+    .slice(0, MAX_CART_LINES)
+    .map((l) => {
+      const specialInstructions =
+        typeof l.specialInstructions === 'string' ? l.specialInstructions.slice(0, MAX_INSTRUCTIONS_LENGTH) : '';
+      return {
+        key: lineKey(l.menuItemId, specialInstructions),
+        menuItemId: l.menuItemId,
+        name: l.name,
+        imageUrl: typeof l.imageUrl === 'string' ? l.imageUrl : '',
+        unitPriceCents: l.unitPriceCents,
+        quantity: clampQuantity(l.quantity),
+        specialInstructions,
+        unavailable: l.unavailable === true ? true : undefined,
+      };
+    });
+}
+
+function parseBasket(value: unknown): CartBasket | null {
+  const data = value as Partial<CartBasket> | null;
+  const r = data?.restaurant;
+  if (!data || !r || typeof r.id !== 'string' || typeof r.name !== 'string') return null;
+  return {
+    restaurant: { id: r.id, name: r.name, logoUrl: r.logoUrl },
+    lines: parseLines(data.lines),
+    note: typeof data.note === 'string' ? data.note.slice(0, MAX_NOTE_LENGTH) : '',
+  };
+}
+
+/** Reads whatever was stored; anything malformed is left out. */
 export function parseStoredCart(raw: string | null): CartState {
   if (!raw) return EMPTY_CART;
   try {
-    const data = JSON.parse(raw) as Partial<CartState>;
-    const restaurant =
-      data.restaurant && typeof data.restaurant.id === 'string' && typeof data.restaurant.name === 'string'
-        ? { id: data.restaurant.id, name: data.restaurant.name, logoUrl: data.restaurant.logoUrl }
-        : null;
-    const lines = Array.isArray(data.lines)
-      ? data.lines
-          .filter(
-            (l): l is CartLine =>
-              !!l &&
-              typeof l.menuItemId === 'string' &&
-              typeof l.name === 'string' &&
-              Number.isInteger(l.unitPriceCents) &&
-              Number.isFinite(l.quantity),
-          )
-          .slice(0, MAX_CART_LINES)
-          .map((l) => {
-            const specialInstructions =
-              typeof l.specialInstructions === 'string' ? l.specialInstructions.slice(0, MAX_INSTRUCTIONS_LENGTH) : '';
-            return {
-              key: lineKey(l.menuItemId, specialInstructions),
-              menuItemId: l.menuItemId,
-              name: l.name,
-              imageUrl: typeof l.imageUrl === 'string' ? l.imageUrl : '',
-              unitPriceCents: l.unitPriceCents,
-              quantity: clampQuantity(l.quantity),
-              specialInstructions,
-              unavailable: l.unavailable === true ? true : undefined,
-            };
-          })
-      : [];
-    if (!restaurant) return EMPTY_CART;
-    return normalize({
-      ownerId: typeof data.ownerId === 'string' ? data.ownerId : null,
-      restaurant,
-      lines,
-      note: typeof data.note === 'string' ? data.note.slice(0, MAX_NOTE_LENGTH) : '',
+    const data = JSON.parse(raw) as { ownerId?: unknown; baskets?: unknown };
+    // Carts saved before several restaurants were allowed are one basket at the top level.
+    const stored: unknown[] = Array.isArray(data.baskets) ? data.baskets : [data];
+    const seen = new Set<string>();
+    const baskets = stored.map(parseBasket).filter((b): b is CartBasket => {
+      if (!b || seen.has(b.restaurant.id)) return false;
+      seen.add(b.restaurant.id);
+      return true;
     });
+    return normalize({ ownerId: typeof data.ownerId === 'string' ? data.ownerId : null, baskets });
   } catch {
     return EMPTY_CART;
   }
@@ -163,21 +195,23 @@ export function parseStoredCart(raw: string | null): CartState {
 export function addToState(
   state: CartState,
   input: AddItemInput,
-  { replace = false, ownerId = state.ownerId }: { replace?: boolean; ownerId?: string | null } = {},
+  { ownerId = state.ownerId }: { ownerId?: string | null } = {},
 ): { next: CartState; result: AddResult } {
-  const sameRestaurant = !state.restaurant || state.restaurant.id === input.restaurant.id;
-  if (!sameRestaurant && !replace && state.lines.length > 0) {
-    return { next: state, result: { status: 'different_restaurant', currentRestaurant: state.restaurant! } };
-  }
-  const base: CartState =
-    sameRestaurant && state.lines.length > 0
-      ? state
-      : { ...EMPTY_CART, note: sameRestaurant ? state.note : '' };
+  const basket = state.baskets.find((b) => b.restaurant.id === input.restaurant.id);
+  const lines = basket?.lines ?? [];
+  const withLines = (nextLines: CartLine[]): CartState => {
+    const updated: CartBasket = { restaurant: { ...input.restaurant }, lines: nextLines, note: basket?.note ?? '' };
+    return {
+      ...state,
+      ownerId,
+      baskets: basket ? state.baskets.map((b) => (b === basket ? updated : b)) : [...state.baskets, updated],
+    };
+  };
 
   const instructions = (input.specialInstructions ?? '').trim().slice(0, MAX_INSTRUCTIONS_LENGTH);
   const key = lineKey(input.item.id, instructions);
   const wanted = clampQuantity(input.quantity ?? 1);
-  const existing = base.lines.find((l) => l.key === key);
+  const existing = lines.find((l) => l.key === key);
 
   if (existing) {
     if (existing.quantity >= MAX_LINE_QUANTITY) {
@@ -193,17 +227,12 @@ export function addToState(
       unavailable: undefined,
     };
     return {
-      next: {
-        ...base,
-        ownerId,
-        restaurant: { ...input.restaurant },
-        lines: base.lines.map((l) => (l.key === key ? line : l)),
-      },
+      next: withLines(lines.map((l) => (l.key === key ? line : l))),
       result: { status: 'added', line, clamped: total > MAX_LINE_QUANTITY },
     };
   }
 
-  if (base.lines.length >= MAX_CART_LINES) return { next: state, result: { status: 'max_lines' } };
+  if (lines.length >= MAX_CART_LINES) return { next: state, result: { status: 'max_lines' } };
 
   const line: CartLine = {
     key,
@@ -214,10 +243,7 @@ export function addToState(
     quantity: wanted,
     specialInstructions: instructions,
   };
-  return {
-    next: { ...base, ownerId, restaurant: { ...input.restaurant }, lines: [...base.lines, line] },
-    result: { status: 'added', line, clamped: false },
-  };
+  return { next: withLines([...lines, line]), result: { status: 'added', line, clamped: false } };
 }
 
 export const CartContext = createContext<CartContextValue | null>(null);
@@ -268,7 +294,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     const save =
-      state.lines.length === 0 && !state.ownerId
+      state.baskets.length === 0 && !state.ownerId
         ? AsyncStorage.removeItem(CART_STORAGE_KEY)
         : AsyncStorage.setItem(CART_STORAGE_KEY, JSON.stringify(state));
     save.catch(() => {
@@ -285,9 +311,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [hydrated, userId, commit]);
 
   const addItem = useCallback<CartContextValue['addItem']>(
-    (input, options) => {
+    (input) => {
       const { next, result } = addToState(stateRef.current, input, {
-        replace: options?.replace,
         ownerId: userIdRef.current ?? stateRef.current.ownerId,
       });
       commit(next);
@@ -298,12 +323,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const setQuantity = useCallback<CartContextValue['setQuantity']>(
     (key, quantity) => {
-      const s = stateRef.current;
-      if (!s.lines.some((l) => l.key === key)) return;
-      commit({
-        ...s,
-        lines: s.lines.map((l) => (l.key === key ? { ...l, quantity: clampQuantity(quantity) } : l)),
-      });
+      commit(mapLines(stateRef.current, (l) => (l.key === key ? { ...l, quantity: clampQuantity(quantity) } : l)));
     },
     [commit],
   );
@@ -311,33 +331,47 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const removeLine = useCallback<CartContextValue['removeLine']>(
     (key) => {
       const s = stateRef.current;
-      const index = s.lines.findIndex((l) => l.key === key);
-      if (index < 0 || !s.restaurant) return null;
-      const removed: RemovedLine = { line: s.lines[index], index, restaurant: s.restaurant };
-      commit({ ...s, lines: s.lines.filter((l) => l.key !== key) });
+      const basketIndex = s.baskets.findIndex((b) => b.lines.some((l) => l.key === key));
+      if (basketIndex < 0) return null;
+      const { restaurant, note, lines } = s.baskets[basketIndex];
+      const index = lines.findIndex((l) => l.key === key);
+      const removed: RemovedLine = { line: lines[index], index, restaurant, note, basketIndex };
+      commit({
+        ...s,
+        baskets: s.baskets.map((b, i) => (i === basketIndex ? { ...b, lines: lines.filter((l) => l.key !== key) } : b)),
+      });
       return removed;
     },
     [commit],
   );
 
   const restoreLine = useCallback<CartContextValue['restoreLine']>(
-    ({ line, index, restaurant }) => {
+    ({ line, index, restaurant, note, basketIndex }) => {
       const s = stateRef.current;
-      if (s.restaurant && s.restaurant.id !== restaurant.id && s.lines.length > 0) return;
-      if (s.lines.length >= MAX_CART_LINES) return;
-      if (s.lines.some((l) => l.key === line.key)) return;
-      const lines = [...s.lines];
-      lines.splice(Math.min(index, lines.length), 0, line);
-      commit({ ...s, restaurant: s.restaurant ?? restaurant, lines });
+      const baskets = [...s.baskets];
+      const at = baskets.findIndex((b) => b.restaurant.id === restaurant.id);
+      if (at < 0) {
+        baskets.splice(Math.min(basketIndex, baskets.length), 0, { restaurant, note, lines: [line] });
+      } else {
+        const lines = [...baskets[at].lines];
+        if (lines.length >= MAX_CART_LINES || lines.some((l) => l.key === line.key)) return;
+        lines.splice(Math.min(index, lines.length), 0, line);
+        baskets[at] = { ...baskets[at], lines };
+      }
+      commit({ ...s, baskets });
     },
     [commit],
   );
 
   const setNote = useCallback<CartContextValue['setNote']>(
-    (note) => {
+    (restaurantId, note) => {
       const s = stateRef.current;
-      if (s.lines.length === 0) return;
-      commit({ ...s, note: note.slice(0, MAX_NOTE_LENGTH) });
+      commit({
+        ...s,
+        baskets: s.baskets.map((b) =>
+          b.restaurant.id === restaurantId ? { ...b, note: note.slice(0, MAX_NOTE_LENGTH) } : b,
+        ),
+      });
     },
     [commit],
   );
@@ -345,38 +379,41 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const markUnavailable = useCallback<CartContextValue['markUnavailable']>(
     (menuItemIds) => {
       const ids = new Set(menuItemIds);
-      const s = stateRef.current;
-      if (!s.lines.some((l) => ids.has(l.menuItemId))) return;
-      commit({ ...s, lines: s.lines.map((l) => (ids.has(l.menuItemId) ? { ...l, unavailable: true } : l)) });
+      commit(mapLines(stateRef.current, (l) => (ids.has(l.menuItemId) ? { ...l, unavailable: true } : l)));
     },
     [commit],
   );
 
-  const clearCart = useCallback(() => {
-    commit({ ...EMPTY_CART, ownerId: stateRef.current.ownerId });
-  }, [commit]);
+  const clearBasket = useCallback<CartContextValue['clearBasket']>(
+    (restaurantId) => {
+      const s = stateRef.current;
+      commit({ ...s, baskets: s.baskets.filter((b) => b.restaurant.id !== restaurantId) });
+    },
+    [commit],
+  );
 
   const value = useMemo<CartContextValue>(() => {
-    const itemCount = state.lines.reduce((sum, l) => sum + l.quantity, 0);
-    const subtotalCents = state.lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
+    const baskets = state.baskets.map((b) => ({
+      ...b,
+      itemCount: b.lines.reduce((sum, l) => sum + l.quantity, 0),
+      subtotalCents: b.lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0),
+      hasUnavailable: b.lines.some((l) => l.unavailable),
+    }));
     return {
       hydrated,
-      restaurant: state.restaurant,
-      lines: state.lines,
-      note: state.note,
-      itemCount,
-      subtotalCents,
-      isEmpty: state.lines.length === 0,
-      hasUnavailable: state.lines.some((l) => l.unavailable),
+      baskets,
+      itemCount: baskets.reduce((sum, b) => sum + b.itemCount, 0),
+      subtotalCents: baskets.reduce((sum, b) => sum + b.subtotalCents, 0),
+      isEmpty: baskets.length === 0,
       addItem,
       setQuantity,
       removeLine,
       restoreLine,
       setNote,
       markUnavailable,
-      clearCart,
+      clearBasket,
     };
-  }, [state, hydrated, addItem, setQuantity, removeLine, restoreLine, setNote, markUnavailable, clearCart]);
+  }, [state, hydrated, addItem, setQuantity, removeLine, restoreLine, setNote, markUnavailable, clearBasket]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

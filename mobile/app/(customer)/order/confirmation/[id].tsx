@@ -13,8 +13,9 @@ import {
   LoadingState,
   Screen,
 } from '../../../../src/components/ui';
-import { OfflineBanner, PaymentPanel } from '../../../../src/components/customer';
+import { OfflineBanner, PaymentPanel, pluralize } from '../../../../src/components/customer';
 import { useOrder } from '../../../../src/hooks/customer/useOrders';
+import { useCart } from '../../../../src/store/CartContext';
 import { colors, fonts, spacing, typography } from '../../../../src/theme';
 import { formatTime } from '../../../../src/utils/formatDate';
 
@@ -50,6 +51,7 @@ function goHome() {
 export default function OrderConfirmation() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const query = useOrder(id);
+  const cart = useCart();
   const order = query.data;
   const track = () => router.replace(`/(customer)/order/${id}`);
 
@@ -93,6 +95,14 @@ export default function OrderConfirmation() {
 
       <View style={styles.actions}>
         <Button title="Track order" variant={order.paymentMethod === 'cash' ? 'primary' : 'outline'} onPress={track} testID="confirmation-track" />
+        {cart.isEmpty ? null : (
+          <Button
+            title={`Back to your cart · ${pluralize(cart.itemCount, 'item')} left`}
+            variant="outline"
+            onPress={() => router.push('/(customer)/cart')}
+            testID="confirmation-cart"
+          />
+        )}
         <Button title="Back to home" variant="ghost" onPress={goHome} testID="confirmation-home" />
       </View>
     </Screen>

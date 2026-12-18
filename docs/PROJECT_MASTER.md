@@ -33,7 +33,7 @@ There is **no** driver app, driver marketplace, logistics system, super-admin po
 - Home (greeting, search, featured restaurants, cuisine categories, popular meals, special offers).
 - Restaurant discovery with search, cuisine filter, fulfillment filter, open/closed indicator.
 - Restaurant details, menu categories, food details, quantity, special instructions.
-- Single-restaurant cart (persisted on device).
+- Cart with dishes from any number of restaurants (persisted on device); each restaurant is checked out as its own order.
 - Checkout: contact info, pickup / restaurant delivery, address, payment method, summary.
 - Payment: ZAAD / eDahab with **manually submitted transaction reference verified by the restaurant admin**; cash when the restaurant enables it.
 - Order confirmation, status timeline, payment status, cancel while pending, 1–5 star rating after completion.

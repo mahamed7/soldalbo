@@ -1,7 +1,7 @@
 /**
  * ConfirmDialog — centred modal (radius 24) with title, message and two buttons: outline Cancel +
  * primary/danger Confirm (UI_UX_GUIDE §5). Used for reject/cancel order, delete item,
- * confirm/reject payment, log out, "Start a new cart?".
+ * confirm/reject payment, log out.
  *
  * | Prop         | Type                    | Default   | Notes |
  * |--------------|-------------------------|-----------|-------|

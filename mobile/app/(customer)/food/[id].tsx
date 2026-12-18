@@ -1,6 +1,6 @@
 // C8 Food details (UI_UX_GUIDE §7): 1:1 hero image, sheet with name, restaurant link, description,
 // price (offer shows the struck original), prep time, special instructions (≤ 200), sticky
-// QuantityStepper + "Add to cart · $10.00". Another restaurant's cart → "Start a new cart?" (C8b).
+// QuantityStepper + "Add to cart · $10.00".
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -48,7 +48,7 @@ export default function FoodDetails() {
   const [quantity, setQuantity] = useState(1);
   const [instructions, setInstructions] = useState('');
   // Lift toasts above the sticky footer.
-  const { add, dialog } = useAddToCart({ toastOffset: 88 });
+  const add = useAddToCart({ toastOffset: 88 });
 
   const item = query.data;
 
@@ -170,7 +170,6 @@ export default function FoodDetails() {
         />
       </View>
       <BackButton top={insets.top + spacing.xs} />
-      {dialog}
     </Screen>
   );
 }
