@@ -1,4 +1,5 @@
 # SoDalbo — Restaurant Ordering & Management App
+Hi
 
 Final-year project: a mobile app for Somaliland, launching first in Borama, that connects customers with restaurants (Customer Portal) and lets restaurant admins run their operations (Admin Portal).
 
