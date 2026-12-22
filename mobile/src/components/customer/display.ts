@@ -31,6 +31,13 @@ export function greeting(date = new Date()): string {
   return 'Good evening';
 }
 
+/** "-20 %" when the item has a higher compare-at price, else null. Integer maths only. */
+export function discountLabel(priceCents: number, compareAtCents?: number): string | null {
+  if (!compareAtCents || compareAtCents <= priceCents) return null;
+  const pct = Math.round(((compareAtCents - priceCents) * 100) / compareAtCents);
+  return pct > 0 ? `-${pct} %` : null;
+}
+
 /**
  * Today's status line for a restaurant (C7): "Open · closes 22:30", "Closed now — opens 07:00",
  * "Closed now — opens tomorrow 07:00", "Not taking orders right now".

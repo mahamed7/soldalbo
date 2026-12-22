@@ -6,7 +6,7 @@ import { useAuth } from './useAuth';
 export const notificationKeys = { all: ['notifications'] as const };
 
 /** New orders and status changes show up within this time while the app is open. */
-export const NOTIFICATION_POLL = 20_000;
+export const NOTIFICATION_POLL = 10_000;
 
 export function useNotifications() {
   const { status } = useAuth();
@@ -15,7 +15,7 @@ export function useNotifications() {
     queryFn: notificationsApi.list,
     enabled: status === 'signedIn',
     refetchInterval: NOTIFICATION_POLL,
-    staleTime: 10_000,
+    staleTime: 5_000,
   });
 }
 

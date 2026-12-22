@@ -38,7 +38,7 @@ If time is short, skip the customer order and keep rows 1–4: they carry the ma
 
 ## 3. Demo-day setup (do it the night before, then again before the slot)
 
-1. **Server:** `server/.env` uses the long Atlas address (`mongodb://…mongodb.net:27017,…`). The short `mongodb+srv://` one does not work on our network. Start it with `npm run dev` and open `http://localhost:4000/api/v1/health`: it must say `"db":"up"`.
+1. **Server:** start it with `npm run dev` and open `http://localhost:4000/api/v1/health`: it must say `"db":"up"`. If it does not start, read the advice it prints.
 2. **Atlas:** in *Network Access*, allow the IP of the network you will use in class. A new Wi-Fi has a new IP. If you can't know it in advance, add `0.0.0.0/0` for the day and remove it afterwards.
 3. **Phone:** on the same Wi-Fi as the laptop. Open the app with Expo Go and log in once to check. If the phone cannot connect, allow Node.js in Windows Firewall. University Wi-Fi often blocks phone-to-laptop traffic: then use the laptop's own hotspot.
 4. **Atlas open** in a browser tab on the `sodalbo` database, with the `users` and `menuitems` collections ready.
@@ -79,7 +79,7 @@ If time is short, skip the customer order and keep rows 1–4: they carry the ma
 | Risk | What we do |
 |---|---|
 | Atlas refuses the class network | Add the class IP in Network Access before the slot. Have a phone hotspot ready |
-| `mongodb+srv` does not resolve | Use the long `mongodb://` address already in `server/.env` |
+| The router cannot look up the `mongodb+srv` address | The server tries public DNS by itself. If the network blocks that too, use the phone hotspot |
 | Phone cannot reach the laptop | Same Wi-Fi, firewall allowed, or the laptop's hotspot |
 | The registration phone or email is already used | Prepare two fresh ones |
 | The lecturer wants the deleted dish gone from Atlas | Explain the soft delete (question 10): it keeps old orders correct |

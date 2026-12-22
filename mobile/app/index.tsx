@@ -9,5 +9,5 @@ export default function Index() {
   if (status === 'loading') return <LoadingScreen />;
   if (status === 'unreachable') return <UnreachableScreen />;
   if (status === 'signedOut' || !user) return <Redirect href="/welcome" />;
-  return <Redirect href={user.role === 'admin' ? '/dashboard' : '/home'} />;
+  return <Redirect href={user.role === 'admin' ? '/dashboard' : '/explore'} />;
 }

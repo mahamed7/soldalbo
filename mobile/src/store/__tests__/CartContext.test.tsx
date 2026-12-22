@@ -125,7 +125,9 @@ describe('CartContext', () => {
       result.current.addItem(bariis);
       result.current.addItem(suqaar);
     });
-    await act(async () => result.current.clearBasket('r1'));
+    await act(async () =>
+      result.current.removeOrdered('r1', [{ menuItemId: 'm1', quantity: 2, specialInstructions: 'Extra banana' }]),
+    );
     expect(result.current.baskets.map((b) => b.restaurant.id)).toEqual(['r2']);
     await waitFor(async () => expect((await stored())?.baskets).toHaveLength(1));
   });
@@ -258,13 +260,42 @@ describe('CartContext', () => {
     expect(second.result.current.baskets[0].note).toBe('Blue gate');
   });
 
-  it('clears a basket (after an order is placed) and the stored copy', async () => {
+  it('orders only the ticked dishes and keeps the rest', async () => {
+    const { result } = await renderCart();
+    await act(async () => {
+      result.current.addItem(bariis);
+      result.current.addItem(juice);
+    });
+    const [bariisLine, juiceLine] = result.current.baskets[0].lines;
+    await act(async () => result.current.setSelected(juiceLine.key, false));
+    expect(result.current.baskets[0]).toMatchObject({ selectedCount: 2, selectedCents: 1000, itemCount: 3 });
+    expect(result.current.baskets[0].selected.map((l) => l.key)).toEqual([bariisLine.key]);
+
+    await act(async () =>
+      result.current.removeOrdered('r1', [{ menuItemId: 'm1', quantity: 2, specialInstructions: 'Extra banana' }]),
+    );
+    expect(result.current.baskets[0]).toMatchObject({ itemCount: 1, selectedCount: 1, note: '' });
+    expect(result.current.baskets[0].lines[0].name).toBe('Fresh mango juice');
+  });
+
+  it('keeps what was added after the order was sent', async () => {
+    const { result } = await renderCart();
+    await act(async () => {
+      result.current.addItem({ ...juice, quantity: 3 });
+    });
+    await act(async () => result.current.removeOrdered('r1', [{ menuItemId: 'm2', quantity: 2 }]));
+    expect(result.current.itemCount).toBe(1);
+  });
+
+  it('removes a basket when all of it was ordered, and the stored copy', async () => {
     const { result } = await renderCart();
     await act(async () => {
       result.current.addItem(bariis);
     });
     await waitFor(async () => expect((await stored())?.baskets).toHaveLength(1));
-    await act(async () => result.current.clearBasket('r1'));
+    await act(async () =>
+      result.current.removeOrdered('r1', [{ menuItemId: 'm1', quantity: 2, specialInstructions: 'Extra banana' }]),
+    );
     expect(result.current.isEmpty).toBe(true);
     expect(result.current.baskets).toEqual([]);
     await waitFor(async () => expect((await stored())?.baskets ?? []).toHaveLength(0));

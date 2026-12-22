@@ -12,12 +12,13 @@
  * | testID      | string     | —       | The `+` gets `${testID}-add`. |
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing, typography } from '../../theme';
 import type { MenuItem } from '../../types/api';
 import { formatMoney } from '../../utils/formatMoney';
 import { Badge, PriceText, hitSlopFor } from '../ui';
 import { RemoteImage } from './RemoteImage';
+import { Pressable } from '../ui/Pressable';
 
 export interface FoodRowProps {
   item: MenuItem;

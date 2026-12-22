@@ -10,7 +10,7 @@ export default function AuthLayout() {
   if (status === 'loading') return <LoadingScreen />;
   if (status === 'unreachable') return <UnreachableScreen />;
   if (status === 'signedIn' && user) {
-    return <Redirect href={user.role === 'admin' ? '/dashboard' : '/home'} />;
+    return <Redirect href={user.role === 'admin' ? '/dashboard' : '/explore'} />;
   }
   return (
     <Stack

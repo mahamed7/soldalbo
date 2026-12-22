@@ -69,8 +69,8 @@ export default function FoodDetails() {
             icon="fast-food-outline"
             title="This dish isn't available"
             message="It may have been removed from the menu."
-            actionLabel="Back to home"
-            onAction={() => router.replace('/(customer)/(tabs)/home')}
+            actionLabel="Back to Explore"
+            onAction={() => router.replace('/(customer)/(tabs)/explore')}
           />
         ) : (
           <ErrorState error={query.error} onRetry={() => void query.refetch()} retrying={query.isRefetching} />

@@ -2,7 +2,6 @@
 // The Orders tab shows the pending-orders count. Each screen draws its own charcoal AppHeader.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Tabs from 'expo-router/js-tabs';
-import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePendingOrdersCount } from '../../../src/hooks/admin';
 import { colors, fonts, typography } from '../../../src/theme';
@@ -12,8 +11,15 @@ import type { IconName } from '../../../src/components/ui';
 const TAB_BAR_HEIGHT = 64;
 
 function icon(active: IconName, inactive: IconName) {
-  return function TabIcon({ focused, color, size }: { focused: boolean; color: ColorValue; size: number }) {
-    return <Ionicons name={focused ? active : inactive} size={size ?? 24} color={color as string} />;
+  // Same as the customer tabs: a primary icon when active, with the darker orange on the label only.
+  return function TabIcon({ focused }: { focused: boolean }) {
+    return (
+      <Ionicons
+        name={focused ? active : inactive}
+        size={24}
+        color={focused ? colors.primary : colors.textSecondary}
+      />
+    );
   };
 }
 
@@ -25,6 +31,7 @@ export default function AdminTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: colors.primaryText,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {

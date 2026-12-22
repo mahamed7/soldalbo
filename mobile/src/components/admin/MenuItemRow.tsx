@@ -10,11 +10,12 @@
  * | testID               | string                      | —       | Switch gets `${testID}-switch`. |
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { MenuItem } from '../../types/api';
 import { colors, layout, spacing, typography } from '../../theme';
 import { PriceText, Toggle } from '../ui';
 import { RemoteImage } from './RemoteImage';
+import { Pressable } from '../ui/Pressable';
 
 export interface MenuItemRowProps {
   item: MenuItem;

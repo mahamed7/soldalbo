@@ -1,6 +1,6 @@
 // Catalog hooks (API_DOCUMENTATION §3): screen → hook → catalogApi → client.
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { catalogApi, type RestaurantFilters } from '../../api/catalog';
+import { catalogApi, type MenuItemFilters, type RestaurantFilters } from '../../api/catalog';
 import { customerKeys } from './keys';
 
 const PAGE_SIZE = 20;
@@ -30,11 +30,17 @@ export function useRestaurants(filters: RestaurantFilters, enabled = true) {
   });
 }
 
-export function useFeaturedRestaurants() {
-  return useQuery({
-    queryKey: customerKeys.featured(),
-    queryFn: () => catalogApi.featured(10),
+/** Paged dish list for Explore (Dishes tab). */
+export function useBrowseMenuItems(filters: MenuItemFilters, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: customerKeys.menuItems(filters),
+    queryFn: ({ pageParam }) => catalogApi.menuItems(filters, pageParam, PAGE_SIZE),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.meta && last.meta.page < last.meta.totalPages ? last.meta.page + 1 : undefined,
     staleTime: CATALOG_STALE,
+    enabled,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -71,22 +77,6 @@ export function usePrefetchCatalog() {
       void qc.prefetchQuery({ queryKey: customerKeys.menuItem(id), queryFn: () => catalogApi.menuItem(id), staleTime: 30_000 });
     },
   };
-}
-
-export function usePopularItems() {
-  return useQuery({
-    queryKey: customerKeys.popular(),
-    queryFn: () => catalogApi.popular(10),
-    staleTime: CATALOG_STALE,
-  });
-}
-
-export function useOfferItems() {
-  return useQuery({
-    queryKey: customerKeys.offers(),
-    queryFn: () => catalogApi.offers(10),
-    staleTime: CATALOG_STALE,
-  });
 }
 
 export function useMenuItem(id: string | undefined) {

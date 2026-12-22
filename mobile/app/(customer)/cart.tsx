@@ -1,6 +1,7 @@
 // C9 Cart (UI_UX_GUIDE §7): one section per restaurant, each with its CartItemRows (remove with
 // Undo toast), "Add more items", note, min-order / closed / unavailable warnings, subtotal and its
-// own checkout button, because each restaurant gets its own order.
+// own checkout button, because each restaurant gets its own order. Only ticked dishes are ordered;
+// the others stay in the cart.
 // Prices here are display-only: the server reprices when the order is placed.
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -45,7 +46,7 @@ export default function Cart() {
           title="Your cart is empty"
           message="Find a restaurant and add something tasty."
           actionLabel="Browse restaurants"
-          onAction={() => router.navigate('/(customer)/(tabs)/home')}
+          onAction={() => router.navigate('/(customer)/(tabs)/explore')}
           testID="cart-empty"
         />
       </Screen>
@@ -72,7 +73,7 @@ export default function Cart() {
       <TextLink
         label="Order from another restaurant"
         leftIcon="add"
-        onPress={() => router.navigate('/(customer)/(tabs)/home')}
+        onPress={() => router.navigate('/(customer)/(tabs)/explore')}
         style={styles.addMore}
         testID="cart-add-restaurant"
       />
@@ -90,9 +91,10 @@ function BasketSection({ basket, index, several }: { basket: CartBasketView; ind
   const testID = (part: string) => (index === 0 ? `cart-${part}` : `cart-${part}-${index}`);
 
   const minOrder = restaurant?.minOrderCents ?? 0;
-  const belowMin = basket.subtotalCents < minOrder;
+  const nothingSelected = basket.selected.length === 0;
+  const belowMin = !nothingSelected && basket.selectedCents < minOrder;
   const closed = restaurant ? !restaurant.isOpenNow : false;
-  const blocked = belowMin || closed || basket.hasUnavailable || !restaurant;
+  const blocked = nothingSelected || belowMin || closed || basket.hasUnavailable || !restaurant;
 
   const onRemove = (key: string) => {
     const removed = cart.removeLine(key);
@@ -122,6 +124,9 @@ function BasketSection({ basket, index, several }: { basket: CartBasketView; ind
         </View>
       </View>
 
+      {basket.lines.length > 1 ? (
+        <Text style={styles.meta}>Tick what you want to order now. The rest stays in your cart.</Text>
+      ) : null}
       <Card padding={spacing.md} style={styles.lines}>
         {basket.lines.map((line, i) => (
           <View key={line.key}>
@@ -130,6 +135,9 @@ function BasketSection({ basket, index, several }: { basket: CartBasketView; ind
               line={line}
               onChangeQuantity={(q) => cart.setQuantity(line.key, q)}
               onRemove={() => onRemove(line.key)}
+              onSelect={
+                basket.lines.length > 1 || line.skipped ? (on) => cart.setSelected(line.key, on) : undefined
+              }
               testID={testID(`line-${i}`)}
             />
           </View>
@@ -158,7 +166,7 @@ function BasketSection({ basket, index, several }: { basket: CartBasketView; ind
         <Banner
           tone="error"
           title="Some items are no longer available"
-          message="Remove them to continue."
+          message="Remove or untick them to continue."
           testID={testID('unavailable')}
         />
       ) : null}
@@ -170,11 +178,14 @@ function BasketSection({ basket, index, several }: { basket: CartBasketView; ind
           testID={testID('closed')}
         />
       ) : null}
+      {nothingSelected ? (
+        <Banner tone="info" message="Tick at least one dish to order." testID={testID('none-selected')} />
+      ) : null}
       {belowMin ? (
         <Banner
           tone="warning"
           title={`Minimum order is ${formatMoney(minOrder)}`}
-          message={`Add ${formatMoney(minOrder - basket.subtotalCents)} more to continue.`}
+          message={`Add ${formatMoney(minOrder - basket.selectedCents)} more to continue.`}
           testID={testID('min-order')}
         />
       ) : null}
@@ -187,8 +198,8 @@ function BasketSection({ basket, index, several }: { basket: CartBasketView; ind
 
       <Card style={styles.summary}>
         <View style={styles.summaryRow}>
-          <Text style={styles.totalLabel}>Subtotal ({pluralize(basket.itemCount, 'item')})</Text>
-          <PriceText cents={basket.subtotalCents} />
+          <Text style={styles.totalLabel}>Subtotal ({pluralize(basket.selectedCount, 'item')})</Text>
+          <PriceText cents={basket.selectedCents} />
         </View>
         <Text style={styles.note}>
           Any delivery fee is added at checkout. The restaurant confirms prices when you place the order.
@@ -196,10 +207,10 @@ function BasketSection({ basket, index, several }: { basket: CartBasketView; ind
       </Card>
 
       <Button
-        title={`${several ? 'Check out this order' : 'Continue to checkout'} · ${formatMoney(basket.subtotalCents)}`}
+        title={`${several ? 'Check out this order' : 'Continue to checkout'} · ${formatMoney(basket.selectedCents)}`}
         onPress={() => router.push({ pathname: '/(customer)/checkout', params: { restaurantId: id } })}
         disabled={blocked}
-        accessibilityLabel={`Check out ${name}, ${formatMoney(basket.subtotalCents)}`}
+        accessibilityLabel={`Check out ${name}, ${formatMoney(basket.selectedCents)}`}
         accessibilityHint={blocked ? 'Fix the warnings above to continue' : undefined}
         testID={testID('checkout')}
       />

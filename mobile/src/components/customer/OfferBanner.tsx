@@ -9,11 +9,12 @@
  * | width   | number     | —       | Card width (the carousel passes ~85 % of the screen). |
  * | testID  | string     | —       | |
  */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radius, spacing, typography } from '../../theme';
 import type { MenuItem } from '../../types/api';
 import { formatMoney } from '../../utils/formatMoney';
 import { RemoteImage } from './RemoteImage';
+import { Pressable } from '../ui/Pressable';
 
 export interface OfferBannerProps {
   item: MenuItem;

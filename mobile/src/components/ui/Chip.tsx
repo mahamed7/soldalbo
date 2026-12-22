@@ -5,7 +5,7 @@
  * | Prop               | Type        | Default | Notes |
  * |--------------------|-------------|---------|-------|
  * | label              | string      | —       | |
- * | selected           | boolean     | false   | `primary` fill + white text; otherwise `surface` + border. |
+ * | selected           | boolean     | false   | `primarySoft` fill, `primary` border and orange text (readable, D-15); otherwise `surface` + border. |
  * | onPress            | () => void  | —       | Without it the chip is a static tag. |
  * | count              | number      | —       | Shown after the label ("Pending 2"), e.g. admin status filters. |
  * | icon               | IconName    | —       | Leading icon. |
@@ -14,9 +14,10 @@
  * | testID             | string      | —       | |
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { colors, radius, spacing, typography } from '../../theme';
 import { hitSlopFor, type IconName } from './types';
+import { Pressable } from './Pressable';
 
 export interface ChipProps {
   label: string;
@@ -41,7 +42,7 @@ export function Chip({
   accessibilityLabel,
   testID,
 }: ChipProps) {
-  const fg = selected ? colors.white : colors.charcoal;
+  const fg = selected ? colors.primaryText : colors.charcoal;
   const text = count === undefined ? label : `${label} ${count}`;
 
   return (
@@ -81,8 +82,8 @@ const styles = StyleSheet.create({
     gap: spacing.xxs + 2,
   },
   unselected: { backgroundColor: colors.surface, borderColor: colors.border },
-  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  selected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   pressed: { backgroundColor: colors.background },
-  selectedPressed: { backgroundColor: colors.primaryPressed, borderColor: colors.primaryPressed },
+  selectedPressed: { opacity: 0.7 },
   disabled: { opacity: 0.4 },
 });

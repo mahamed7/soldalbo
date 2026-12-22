@@ -8,9 +8,11 @@
  * | line             | CartLine              | —       | |
  * | onChangeQuantity | (qty: number) => void | —       | 1–50. |
  * | onRemove         | () => void            | —       | The screen shows an "Undo" toast. |
+ * | onSelect         | (on: boolean) => void | —       | Shows a tick box: order this line now or keep it for later. |
  * | testID           | string                | —       | |
  */
-import { StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing, typography } from '../../theme';
 import type { CartLine } from '../../store/CartContext';
 import { MAX_LINE_QUANTITY } from '../../store/CartContext';
@@ -21,17 +23,35 @@ export interface CartItemRowProps {
   line: CartLine;
   onChangeQuantity: (quantity: number) => void;
   onRemove: () => void;
+  onSelect?: (selected: boolean) => void;
   testID?: string;
 }
 
-export function CartItemRow({ line, onChangeQuantity, onRemove, testID }: CartItemRowProps) {
+export function CartItemRow({ line, onChangeQuantity, onRemove, onSelect, testID }: CartItemRowProps) {
+  const selected = !line.skipped;
   return (
     <View style={styles.row} testID={testID}>
+      {onSelect ? (
+        <Pressable
+          onPress={() => onSelect(!selected)}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: selected }}
+          accessibilityLabel={`Order ${line.name} now`}
+          style={styles.check}
+          testID={testID ? `${testID}-select` : undefined}
+        >
+          <Ionicons
+            name={selected ? 'checkbox' : 'square-outline'}
+            size={24}
+            color={selected ? colors.primary : colors.textSecondary}
+          />
+        </Pressable>
+      ) : null}
       <RemoteImage
         uri={line.imageUrl}
         label={line.name}
         iconSize={22}
-        style={[styles.image, line.unavailable && styles.faded]}
+        style={[styles.image, (line.unavailable || !selected) && styles.faded]}
       />
       <View style={styles.body}>
         <Text style={[styles.name, line.unavailable && styles.struck]} numberOfLines={2}>
@@ -76,6 +96,7 @@ export function CartItemRow({ line, onChangeQuantity, onRemove, testID }: CartIt
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingVertical: spacing.sm },
+  check: { width: 40, height: 64, marginLeft: -spacing.xs, alignItems: 'center', justifyContent: 'center' },
   image: { width: 64, height: 64, borderRadius: radius.md },
   faded: { opacity: 0.5 },
   body: { flex: 1, gap: 2 },

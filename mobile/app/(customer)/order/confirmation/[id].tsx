@@ -1,7 +1,7 @@
 // C11 Order confirmation (UI_UX_GUIDE §7): success check, "Order placed!", order number,
 // restaurant and estimate; payment card (ZAAD/eDahab: send the exact total to the merchant number
 // from the API, then submit the transaction reference; cash: pay on pickup/delivery). The app
-// never says "paid" unless payment.status === 'confirmed'. Track order / Back to home.
+// never says "paid" unless payment.status === 'confirmed'. Track order / Back to Explore.
 import { useEffect, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -43,9 +43,9 @@ function SuccessCheck() {
   );
 }
 
-function goHome() {
+function goExplore() {
   if (router.canDismiss()) router.dismissAll();
-  else router.replace('/(customer)/(tabs)/home');
+  else router.replace('/(customer)/(tabs)/explore');
 }
 
 export default function OrderConfirmation() {
@@ -66,7 +66,7 @@ export default function OrderConfirmation() {
     return (
       <Screen contentContainerStyle={styles.center}>
         <ErrorState error={query.error} onRetry={() => void query.refetch()} retrying={query.isRefetching} />
-        <Button title="Back to home" variant="ghost" onPress={goHome} />
+        <Button title="Back to Explore" variant="ghost" onPress={goExplore} />
       </Screen>
     );
   }
@@ -103,7 +103,7 @@ export default function OrderConfirmation() {
             testID="confirmation-cart"
           />
         )}
-        <Button title="Back to home" variant="ghost" onPress={goHome} testID="confirmation-home" />
+        <Button title="Back to Explore" variant="ghost" onPress={goExplore} testID="confirmation-home" />
       </View>
     </Screen>
   );

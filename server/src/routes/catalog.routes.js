@@ -16,6 +16,7 @@ router.get('/restaurants/featured', validate({ query: schemas.featured }), c.fea
 router.get('/restaurants/:id', byId, c.getRestaurant);
 router.get('/restaurants/:id/menu', byId, c.getMenu);
 
+router.get('/menu-items', validate({ query: schemas.listMenuItems }), c.listMenuItems);
 router.get('/menu-items/popular', validate({ query: schemas.itemList }), c.popularItems);
 router.get('/menu-items/offers', validate({ query: schemas.itemList }), c.offerItems);
 router.get('/menu-items/:id', byId, c.getMenuItem);

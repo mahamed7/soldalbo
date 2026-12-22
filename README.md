@@ -100,7 +100,7 @@ cd ../mobile; npm test
 | Problem | Try this |
 |---|---|
 | The phone cannot connect | Use the same Wi-Fi, allow Node.js through Windows Firewall, and check that the QR address is your Wi-Fi address |
-| The server cannot reach Atlas | Allow your IP address in Atlas. If `mongodb+srv://` fails on your network, use the `mongodb://` address from Atlas |
+| The server cannot reach Atlas | Read the advice the server prints. Usually: allow your IP address in Atlas under **Network Access**, or correct the password in `MONGODB_URI` |
 | Port 4000 is in use | Close the other server. The app looks for port 4000 |
 | An order is missing from the admin screen | Log in as the admin of the restaurant you ordered from |
 

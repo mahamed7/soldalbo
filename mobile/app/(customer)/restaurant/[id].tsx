@@ -87,7 +87,7 @@ export default function RestaurantScreen() {
   const restaurantQuery = useRestaurant(id);
   const menuQuery = useRestaurantMenu(id);
   const cart = useCart();
-  const add = useAddToCart({ toastOffset: cart.isEmpty ? undefined : VIEW_CART_BAR_HEIGHT + spacing.lg });
+  const add = useAddToCart({ toastOffset: VIEW_CART_BAR_HEIGHT + spacing.lg });
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   const tabsRef = useRef<ScrollViewInstance>(null);
@@ -153,8 +153,8 @@ export default function RestaurantScreen() {
             icon="storefront-outline"
             title="This restaurant isn't available"
             message="It may have closed its page. Find another place nearby."
-            actionLabel="Back to home"
-            onAction={() => router.replace('/(customer)/(tabs)/home')}
+            actionLabel="Back to Explore"
+            onAction={() => router.replace('/(customer)/(tabs)/explore')}
           />
         ) : (
           <ErrorState

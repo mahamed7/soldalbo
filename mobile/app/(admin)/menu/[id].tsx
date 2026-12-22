@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { AppError } from '../../../src/api/client';
 import { MenuItemForm } from '../../../src/components/admin';
 import {
@@ -16,6 +16,7 @@ import {
 } from '../../../src/components/ui';
 import { colors, layout, spacing, typography } from '../../../src/theme';
 import { useCategories, useDeleteMenuItem, useMenuItem, useSaveMenuItem } from '../../../src/hooks/admin';
+import { Pressable } from '../../../src/components/ui/Pressable';
 
 export default function EditMenuItem() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();

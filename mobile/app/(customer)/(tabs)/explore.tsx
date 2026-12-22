@@ -1,10 +1,9 @@
-// C6 Explore (UI_UX_GUIDE §7): SearchBar (auto-focus when opened from Home), quick filters
-// All · Open now · Pickup · Delivery, cuisine pills, results count and the list.
-// Typing 2+ characters searches restaurants and dishes via GET /search (debounced 350 ms; the
-// quick/cuisine filters also apply to the restaurant results). Otherwise GET /restaurants with
-// the filters, paged on scroll.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+// C6 Explore (UI_UX_GUIDE §7): full searchable, filterable, sortable directory for both
+// Restaurants and Dishes. Typing 2+ characters searches both via GET /search (debounced 350 ms).
+// Otherwise browses Restaurants (quick + sort + cuisine filters) or Dishes (popular/offers/price +
+// cuisine filters) with infinite pagination.
+import { useCallback, useMemo, useState, type ReactElement } from 'react';
+import { router } from 'expo-router';
 import {
   FlatList,
   RefreshControl,
@@ -12,7 +11,6 @@ import {
   StyleSheet,
   Text,
   View,
-  type TextInputInstance,
 } from 'react-native';
 import {
   Chip,
@@ -21,6 +19,7 @@ import {
   LoadingState,
   Screen,
   SearchBar,
+  SegmentedControl,
 } from '../../../src/components/ui';
 import {
   FoodRow,
@@ -30,14 +29,25 @@ import {
   ViewCartBar,
   pluralize,
 } from '../../../src/components/customer';
-import type { RestaurantFilters } from '../../../src/api/catalog';
+import { NotificationBell } from '../../../src/components/NotificationBell';
+import type { MenuItemFilters, MenuItemSort, RestaurantFilters, RestaurantSort } from '../../../src/api/catalog';
 import { CUISINES } from '../../../src/constants/cuisines';
-import { usePrefetchCatalog, useRestaurants, useSearch } from '../../../src/hooks/customer/useCatalog';
+import {
+  useBrowseMenuItems,
+  usePrefetchCatalog,
+  useRestaurants,
+  useSearch,
+} from '../../../src/hooks/customer/useCatalog';
+import { useAddToCart } from '../../../src/hooks/customer/useAddToCart';
 import { useDebouncedValue } from '../../../src/hooks/customer/useDebouncedValue';
 import { useCart } from '../../../src/store/CartContext';
 import { colors, layout, spacing, typography } from '../../../src/theme';
 import type { MenuItem, RestaurantSummary } from '../../../src/types/api';
 
+/** Same as in (tabs)/_layout.tsx. */
+const TAB_BAR_HEIGHT = 64;
+
+type BrowseTab = 'restaurants' | 'dishes';
 type Quick = 'all' | 'open' | 'pickup' | 'delivery';
 
 const QUICK: { key: Quick; label: string }[] = [
@@ -45,6 +55,19 @@ const QUICK: { key: Quick; label: string }[] = [
   { key: 'open', label: 'Open now' },
   { key: 'pickup', label: 'Pickup' },
   { key: 'delivery', label: 'Delivery' },
+];
+
+const RESTAURANT_SORTS: { key: RestaurantSort; label: string }[] = [
+  { key: 'recommended', label: 'Recommended' },
+  { key: 'rating', label: 'Top rated' },
+  { key: 'fastest', label: 'Fastest' },
+  { key: 'delivery_fee', label: 'Lowest fee' },
+];
+
+const DISH_SORTS: { key: MenuItemSort; label: string }[] = [
+  { key: 'popular', label: 'Popular' },
+  { key: 'price_asc', label: 'Lowest price' },
+  { key: 'price_desc', label: 'Highest price' },
 ];
 
 type Row =
@@ -61,54 +84,58 @@ function matches(r: RestaurantSummary, filters: RestaurantFilters) {
 }
 
 export default function Explore() {
-  const params = useLocalSearchParams<{ focus?: string; cuisine?: string }>();
   const cart = useCart();
   const prefetch = usePrefetchCatalog();
-  const searchRef = useRef<TextInputInstance>(null);
+  // Above the tab bar and the cart bar, which appears with the first dish.
+  const add = useAddToCart({ toastOffset: TAB_BAR_HEIGHT + VIEW_CART_BAR_HEIGHT + spacing.lg });
+
+  const [tab, setTab] = useState<BrowseTab>('restaurants');
   const [query, setQuery] = useState('');
   const [quick, setQuick] = useState<Quick>('all');
-  const [cuisine, setCuisine] = useState<string | undefined>(params.cuisine);
-  const [prevCuisineParam, setPrevCuisineParam] = useState(params.cuisine);
-  if (params.cuisine !== prevCuisineParam) {
-    setPrevCuisineParam(params.cuisine);
-    if (params.cuisine) setCuisine(params.cuisine);
-  }
+  const [sort, setSort] = useState<RestaurantSort>('recommended');
+  const [dishSort, setDishSort] = useState<MenuItemSort>('popular');
+  const [offersOnly, setOffersOnly] = useState(false);
+  const [cuisine, setCuisine] = useState<string | undefined>(undefined);
   const [refreshing, setRefreshing] = useState(false);
-
-  // Home → Explore: apply the chosen cuisine / focus the search box, then forget the param so
-  // the same shortcut works again next time.
-  useEffect(() => {
-    if (params.cuisine) router.setParams({ cuisine: undefined });
-  }, [params.cuisine]);
-  useEffect(() => {
-    if (params.focus !== '1') return;
-    const timer = setTimeout(() => searchRef.current?.focus(), 250);
-    router.setParams({ focus: undefined });
-    return () => clearTimeout(timer);
-  }, [params.focus]);
 
   const debounced = useDebouncedValue(query, 350);
   const term = debounced.trim();
   const searching = term.length >= 2;
 
-  const filters = useMemo<RestaurantFilters>(
+  const restaurantFilters = useMemo<RestaurantFilters>(
     () => ({
       cuisine,
       openNow: quick === 'open' || undefined,
       fulfillment: quick === 'pickup' || quick === 'delivery' ? quick : undefined,
+      sort,
     }),
-    [cuisine, quick],
+    [cuisine, quick, sort],
   );
-  const filtersActive = Boolean(cuisine) || quick !== 'all';
+  const dishFilters = useMemo<MenuItemFilters>(
+    () => ({
+      cuisine,
+      offersOnly: offersOnly || undefined,
+      sort: dishSort,
+    }),
+    [cuisine, offersOnly, dishSort],
+  );
 
-  const list = useRestaurants(filters, !searching);
+  const filtersActive =
+    tab === 'restaurants'
+      ? Boolean(cuisine) || quick !== 'all' || sort !== 'recommended'
+      : Boolean(cuisine) || offersOnly || dishSort !== 'popular';
+
+  const restaurantList = useRestaurants(restaurantFilters, !searching && tab === 'restaurants');
+  const dishList = useBrowseMenuItems(dishFilters, !searching && tab === 'dishes');
   const search = useSearch(searching ? term : '');
-  const active = searching ? search : list;
+  const active = searching ? search : tab === 'restaurants' ? restaurantList : dishList;
 
   const { rows, restaurantCount, dishCount } = useMemo(() => {
     if (searching) {
-      const restaurants = (search.data?.restaurants ?? []).filter((r) => matches(r, filters));
-      const dishes = search.data?.items ?? [];
+      const restaurants = (search.data?.restaurants ?? []).filter((r) => matches(r, restaurantFilters));
+      const dishes = (search.data?.items ?? []).filter(
+        (d) => !offersOnly || (d.compareAtPriceCents !== undefined && d.compareAtPriceCents > d.priceCents),
+      );
       const out: Row[] = [];
       if (restaurants.length) {
         out.push({ type: 'heading', key: 'h-restaurants', title: 'Restaurants' });
@@ -120,16 +147,29 @@ export default function Explore() {
       }
       return { rows: out, restaurantCount: restaurants.length, dishCount: dishes.length };
     }
-    const restaurants = list.data?.pages.flatMap((p) => p.data) ?? [];
+
+    if (tab === 'dishes') {
+      const items = dishList.data?.pages.flatMap((p) => p.data) ?? [];
+      return {
+        rows: items.map<Row>((d) => ({ type: 'dish', key: `d-${d.id}`, item: d })),
+        restaurantCount: 0,
+        dishCount: dishList.data?.pages[0]?.meta?.total ?? items.length,
+      };
+    }
+
+    const restaurants = restaurantList.data?.pages.flatMap((p) => p.data) ?? [];
     return {
       rows: restaurants.map<Row>((r) => ({ type: 'restaurant', key: `r-${r.id}`, restaurant: r })),
-      restaurantCount: list.data?.pages[0]?.meta?.total ?? restaurants.length,
+      restaurantCount: restaurantList.data?.pages[0]?.meta?.total ?? restaurants.length,
       dishCount: 0,
     };
-  }, [searching, search.data, list.data, filters]);
+  }, [searching, search.data, restaurantList.data, dishList.data, restaurantFilters, tab, offersOnly]);
 
   const clearFilters = () => {
     setQuick('all');
+    setSort('recommended');
+    setOffersOnly(false);
+    setDishSort('popular');
     setCuisine(undefined);
   };
   const clearAll = () => {
@@ -143,18 +183,58 @@ export default function Explore() {
     setRefreshing(false);
   }, [active]);
 
-  const hasData = searching ? Boolean(search.data) : Boolean(list.data);
+  const hasData = searching
+    ? Boolean(search.data)
+    : tab === 'restaurants'
+      ? Boolean(restaurantList.data)
+      : Boolean(dishList.data);
+
   const countText = searching
     ? `${pluralize(restaurantCount, 'restaurant')} · ${pluralize(dishCount, 'dish', 'dishes')}`
-    : pluralize(restaurantCount, 'restaurant');
+    : tab === 'dishes'
+      ? pluralize(dishCount, 'dish', 'dishes')
+      : pluralize(restaurantCount, 'restaurant');
 
   const listHeader = (
     <View style={styles.header}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {QUICK.map((q) => (
-          <Chip key={q.key} label={q.label} selected={quick === q.key} onPress={() => setQuick(q.key)} />
-        ))}
-      </ScrollView>
+      {!searching && tab === 'restaurants' ? (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            {QUICK.map((q) => (
+              <Chip key={q.key} label={q.label} selected={quick === q.key} onPress={() => setQuick(q.key)} />
+            ))}
+          </ScrollView>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+            accessibilityLabel="Sort restaurants"
+          >
+            {RESTAURANT_SORTS.map((s) => (
+              <Chip key={s.key} label={s.label} selected={sort === s.key} onPress={() => setSort(s.key)} />
+            ))}
+          </ScrollView>
+        </>
+      ) : !searching && tab === 'dishes' ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}
+          accessibilityLabel="Dish filters"
+        >
+          <Chip
+            label="Special offers"
+            icon="pricetag-outline"
+            selected={offersOnly}
+            onPress={() => setOffersOnly((v) => !v)}
+            testID="explore-offers-chip"
+          />
+          {DISH_SORTS.map((s) => (
+            <Chip key={s.key} label={s.label} selected={dishSort === s.key} onPress={() => setDishSort(s.key)} />
+          ))}
+        </ScrollView>
+      ) : null}
+
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -170,7 +250,8 @@ export default function Explore() {
           />
         ))}
       </ScrollView>
-      <OfflineBanner error={active.error} style={styles.padded} />
+
+      <OfflineBanner error={active.error} style={styles.banner} />
       {query.trim().length === 1 ? (
         <Text style={[styles.count, styles.padded]}>Type at least 2 characters to search.</Text>
       ) : hasData && rows.length > 0 ? (
@@ -181,9 +262,17 @@ export default function Explore() {
     </View>
   );
 
+  const paged = tab === 'restaurants' ? restaurantList : dishList;
   let empty: ReactElement;
-  if (active.isPending && (searching || !list.data)) {
-    empty = <LoadingState variant="card" count={3} label="Loading restaurants" style={styles.padded} />;
+  if (active.isPending && (searching || !hasData)) {
+    empty = (
+      <LoadingState
+        variant={tab === 'dishes' ? 'list' : 'card'}
+        count={3}
+        label={tab === 'dishes' ? 'Loading dishes' : 'Loading restaurants'}
+        style={styles.padded}
+      />
+    );
   } else if (active.isError && !hasData) {
     empty = (
       <ErrorState
@@ -207,8 +296,8 @@ export default function Explore() {
   } else if (filtersActive) {
     empty = (
       <EmptyState
-        icon="storefront-outline"
-        title="No restaurants match your search"
+        icon={tab === 'dishes' ? 'fast-food-outline' : 'storefront-outline'}
+        title={tab === 'dishes' ? 'No dishes match these filters' : 'No restaurants match your search'}
         message="Try another cuisine or remove a filter."
         actionLabel="Clear filters"
         onAction={clearFilters}
@@ -218,33 +307,55 @@ export default function Explore() {
   } else {
     empty = (
       <EmptyState
-        icon="storefront-outline"
-        title="No restaurants yet"
-        message="Restaurants in Borama will show up here soon."
+        icon={tab === 'dishes' ? 'fast-food-outline' : 'storefront-outline'}
+        title={tab === 'dishes' ? 'No dishes yet' : 'No restaurants yet'}
+        message="Restaurants and dishes in Borama will show up here soon."
         testID="explore-empty"
       />
     );
   }
+
+  // One plain dish, straight to its restaurant's basket. A closed restaurant is refused at checkout.
+  const quickAdd = (dish: MenuItem, restaurantName: string) =>
+    add({
+      restaurant: {
+        id: dish.restaurant,
+        name: restaurantName,
+        // Keep the logo the basket already has; dish lists don't carry it.
+        logoUrl: cart.baskets.find((b) => b.restaurant.id === dish.restaurant)?.restaurant.logoUrl,
+      },
+      item: { id: dish.id, name: dish.name, imageUrl: dish.imageUrl, priceCents: dish.priceCents },
+      quantity: 1,
+    });
 
   const renderItem = ({ item }: { item: Row }) => {
     if (item.type === 'heading') return <Text style={[styles.heading, styles.padded]}>{item.title}</Text>;
     if (item.type === 'restaurant') {
       return (
         <View style={styles.padded}>
-          <RestaurantCard restaurant={item.restaurant} onPress={() => {
-            prefetch.restaurant(item.restaurant.id);
-            router.push(`/(customer)/restaurant/${item.restaurant.id}`);
-          }} />
+          <RestaurantCard
+            restaurant={item.restaurant}
+            onPress={() => {
+              prefetch.restaurant(item.restaurant.id);
+              router.push(`/(customer)/restaurant/${item.restaurant.id}`);
+            }}
+          />
         </View>
       );
     }
+    const { restaurantName } = item.item;
     return (
       <View style={styles.padded}>
-        <FoodRow item={item.item} onPress={() => {
-          prefetch.menuItem(item.item.id);
-          router.push(`/(customer)/food/${item.item.id}`);
-        }} />
-        {item.item.restaurantName ? <Text style={styles.dishRestaurant}>{item.item.restaurantName}</Text> : null}
+        <FoodRow
+          item={item.item}
+          onPress={() => {
+            prefetch.menuItem(item.item.id);
+            router.push(`/(customer)/food/${item.item.id}`);
+          }}
+          onAdd={restaurantName ? () => quickAdd(item.item, restaurantName) : undefined}
+          testID={`food-row-${item.item.id}`}
+        />
+        {restaurantName ? <Text style={styles.dishRestaurant}>{restaurantName}</Text> : null}
       </View>
     );
   };
@@ -252,16 +363,30 @@ export default function Explore() {
   return (
     <Screen edges={['top', 'left', 'right']} padded={false} keyboardAvoiding={false}>
       <View style={styles.top}>
-        <Text style={styles.title} accessibilityRole="header">
-          Explore
-        </Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.title} accessibilityRole="header">
+            Explore
+          </Text>
+          <NotificationBell onPress={() => router.push('/(customer)/notifications')} />
+        </View>
         <SearchBar
-          ref={searchRef}
           value={query}
           onChangeText={setQuery}
           onSubmit={(t) => setQuery(t)}
           testID="explore-search"
         />
+        {!searching ? (
+          <SegmentedControl<BrowseTab>
+            accessibilityLabel="Browse restaurants or dishes"
+            value={tab}
+            onChange={setTab}
+            testID="explore-tab"
+            options={[
+              { value: 'restaurants', label: 'Restaurants' },
+              { value: 'dishes', label: 'Dishes' },
+            ]}
+          />
+        ) : null}
       </View>
       <FlatList
         data={rows}
@@ -270,13 +395,13 @@ export default function Explore() {
         ListHeaderComponent={listHeader}
         ListEmptyComponent={empty}
         ListFooterComponent={
-          !searching && list.isFetchingNextPage ? (
+          !searching && paged.isFetchingNextPage ? (
             <LoadingState variant="card" count={1} label="Loading more" style={styles.padded} />
           ) : undefined
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         onEndReached={() => {
-          if (!searching && list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
+          if (!searching && paged.hasNextPage && !paged.isFetchingNextPage) void paged.fetchNextPage();
         }}
         onEndReachedThreshold={0.5}
         keyboardShouldPersistTaps="handled"
@@ -293,10 +418,12 @@ export default function Explore() {
 
 const styles = StyleSheet.create({
   top: { paddingHorizontal: layout.screenPadding, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.sm },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { ...typography.h1, color: colors.charcoal },
   header: { gap: spacing.sm, paddingBottom: spacing.sm },
   chips: { paddingHorizontal: layout.screenPadding, gap: spacing.xs, flexDirection: 'row' },
   padded: { paddingHorizontal: layout.screenPadding },
+  banner: { marginHorizontal: layout.screenPadding },
   count: { ...typography.caption, color: colors.textSecondary },
   heading: { ...typography.h2, color: colors.charcoal, marginTop: spacing.xs },
   dishRestaurant: { ...typography.caption, color: colors.textSecondary, marginTop: -spacing.xs },

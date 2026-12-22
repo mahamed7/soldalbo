@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import type { AppNotification } from '../api/notifications';
 import { useAuth } from '../hooks/useAuth';
 import { useMarkNotificationsRead, useNotifications } from '../hooks/useNotifications';
@@ -12,6 +12,7 @@ import { colors, layout, radius, spacing, typography } from '../theme';
 import { timeAgo } from '../utils/formatDate';
 import { adminRoutes } from './admin/routes';
 import { AppHeader, EmptyState, ErrorState, LoadingState, Screen, TextLink } from './ui';
+import { Pressable } from './ui/Pressable';
 
 export function NotificationsScreen() {
   const { user } = useAuth();

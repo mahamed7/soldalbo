@@ -29,6 +29,7 @@ export interface HeaderAction {
 
 export interface AppHeaderProps {
   title?: string;
+  subtitle?: string;
   showBack?: boolean;
   onBack?: () => void;
   right?: HeaderAction | ReactNode;
@@ -50,6 +51,7 @@ function isAction(value: unknown): value is HeaderAction {
 
 export function AppHeader({
   title,
+  subtitle,
   showBack = true,
   onBack,
   right,
@@ -60,6 +62,7 @@ export function AppHeader({
   const insets = useSafeAreaInsets();
   const admin = variant === 'admin';
   const fg = admin ? colors.white : colors.charcoal;
+  const subFg = admin ? colors.border : colors.textSecondary;
 
   return (
     <View
@@ -83,9 +86,16 @@ export function AppHeader({
           ) : null}
         </View>
         {title ? (
-          <Text style={[styles.title, { color: fg }]} numberOfLines={1} accessibilityRole="header">
-            {title}
-          </Text>
+          <View style={styles.titleWrap}>
+            <Text style={[styles.title, { color: fg }]} numberOfLines={1} accessibilityRole="header">
+              {title}
+            </Text>
+            {subtitle ? (
+              <Text style={[styles.subtitle, { color: subFg }]} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
         ) : (
           <View style={styles.flex} />
         )}
@@ -111,10 +121,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sideRight: { justifyContent: 'flex-end' },
+  titleWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: spacing.xxs,
+  },
   title: {
     ...typography.h3,
-    flex: 1,
     textAlign: 'center',
-    marginHorizontal: spacing.xxs,
+  },
+  subtitle: {
+    ...typography.caption,
+    textAlign: 'center',
   },
 });

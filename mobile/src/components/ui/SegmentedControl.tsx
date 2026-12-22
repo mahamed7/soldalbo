@@ -59,7 +59,7 @@ export function SegmentedControl<T extends string>({
             disabled={option.disabled}
             hitSlop={{ top: 5, bottom: 5 }}
             accessibilityRole="tab"
-            accessibilityLabel={option.hint ? `${option.label}, ${option.hint}` : option.label}
+            accessibilityLabel={option.disabled && option.hint ? `${option.label}, ${option.hint}` : option.label}
             accessibilityState={{ selected, disabled: Boolean(option.disabled) }}
             testID={`${testID}-${option.value}`}
             style={[styles.segment, selected && styles.selected]}

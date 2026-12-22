@@ -10,7 +10,7 @@ export default function AdminLayout() {
   if (status === 'loading') return <LoadingScreen />;
   if (status === 'unreachable') return <UnreachableScreen />;
   if (status !== 'signedIn' || !user) return <Redirect href="/admin-login" />;
-  if (user.role !== 'admin') return <Redirect href="/home" />;
+  if (user.role !== 'admin') return <Redirect href="/explore" />;
   return (
     <Stack
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}

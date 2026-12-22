@@ -5,7 +5,6 @@ export interface PendingOrderAttempt {
   userId: string;
   idempotencyKey: string;
   body: PlaceOrderBody;
-  cartFingerprint: string;
   createdAt: number;
 }
 
@@ -48,7 +47,6 @@ export async function loadPendingOrderAttempt(userId: string): Promise<PendingOr
       typeof value.idempotencyKey !== 'string' ||
       !/^[A-Za-z0-9_-]{8,64}$/.test(value.idempotencyKey) ||
       !isPlaceOrderBody(value.body) ||
-      typeof value.cartFingerprint !== 'string' ||
       typeof value.createdAt !== 'number'
     ) {
       await AsyncStorage.removeItem(storageKey(userId));
@@ -63,18 +61,4 @@ export async function loadPendingOrderAttempt(userId: string): Promise<PendingOr
 
 export async function clearPendingOrderAttempt(userId: string): Promise<void> {
   await AsyncStorage.removeItem(storageKey(userId));
-}
-
-export function orderCartFingerprint(body: PlaceOrderBody): string {
-  return JSON.stringify({
-    restaurantId: body.restaurantId,
-    customerNote: body.customerNote?.trim() ?? '',
-    items: [...body.items]
-      .map(({ menuItemId, quantity, specialInstructions }) => ({
-        menuItemId,
-        quantity,
-        specialInstructions: specialInstructions ?? '',
-      }))
-      .sort((a, b) => a.menuItemId.localeCompare(b.menuItemId) || a.specialInstructions.localeCompare(b.specialInstructions)),
-  });
 }

@@ -3,7 +3,7 @@
 // Pending cards accept (ready-time sheet) or reject (reason) in place.
 import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { AdminOrderCounts } from '../../../src/api/adminOrders';
 import {
   actionErrorMessage,
@@ -16,6 +16,8 @@ import {
 } from '../../../src/components/admin';
 import {
   AppHeader,
+  Banner,
+  Card,
   Chip,
   EmptyState,
   ErrorState,
@@ -33,7 +35,7 @@ import {
 import { useAuth } from '../../../src/hooks/useAuth';
 import { POLL } from '../../../src/constants/orderStatus';
 import type { Order } from '../../../src/types/api';
-import { colors, layout, spacing } from '../../../src/theme';
+import { colors, layout, spacing, typography } from '../../../src/theme';
 
 type FilterKey = 'active' | 'pending' | 'accepted' | 'preparing' | 'ready' | 'completed' | 'cancelled';
 
@@ -102,12 +104,14 @@ export default function OrdersScreen() {
     void list.refetch();
   };
 
+  const restaurantName = settings.data?.name ?? summary?.name;
   const header = (
     <AppHeader
       variant="admin"
       safeTop
       showBack={false}
       title="Orders"
+      subtitle={restaurantName}
       right={{ icon: 'refresh', onPress: onRefresh, accessibilityLabel: 'Refresh orders' }}
     />
   );
@@ -147,6 +151,29 @@ export default function OrdersScreen() {
           ))}
         </ScrollView>
         <PollingNote updatedAt={list.dataUpdatedAt} intervalMs={POLL.adminOrders} />
+        {list.isError && orders.length > 0 ? (
+          <Banner
+            tone="warning"
+            message="Can't reach the server. These orders may be out of date."
+            testID="orders-stale"
+          />
+        ) : null}
+        {(counts?.pending ?? 0) > 0 && filter !== 'active' && filter !== 'pending' ? (
+          <Card
+            highlight="warning"
+            padding={spacing.sm}
+            onPress={() => setFilter('pending')}
+            accessibilityLabel={`${counts!.pending} pending ${counts!.pending === 1 ? 'order' : 'orders'} waiting. Tap to view`}
+            testID="orders-pending-banner"
+          >
+            <View style={styles.pendingBanner}>
+              <Text style={styles.pendingBannerText}>
+                {counts!.pending} new pending {counts!.pending === 1 ? 'order' : 'orders'} waiting
+              </Text>
+              <Text style={styles.pendingBannerAction}>View</Text>
+            </View>
+          </Card>
+        ) : null}
       </View>
 
       {list.isPending ? (
@@ -263,4 +290,7 @@ const styles = StyleSheet.create({
   list: { padding: layout.screenPadding, paddingTop: spacing.xs, flexGrow: 1 },
   separator: { height: layout.cardGap },
   more: { marginVertical: spacing.md },
+  pendingBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  pendingBannerText: { ...typography.bodyMedium, color: colors.charcoal, flex: 1 },
+  pendingBannerAction: { ...typography.button, color: colors.primaryText },
 });

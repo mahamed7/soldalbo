@@ -1,8 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import type { OpeningHour } from '../../../types/api';
-import { discountLabel } from '../FoodCard';
 import { buildTimeline } from '../OrderTimeline';
-import { greeting, hoursText, orderProgress, prepRange, zonedNow } from '../display';
+import { discountLabel, greeting, hoursText, orderProgress, prepRange, zonedNow } from '../display';
 
 // Borama is UTC+3. 2026-12-08 is a Tuesday (day 2).
 const at = (utc: string) => new Date(`2026-12-08T${utc}:00Z`);

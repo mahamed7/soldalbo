@@ -15,13 +15,14 @@
  * | testID   | string                 | —         | |
  */
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { colors, radius, spacing, typography } from '../../theme';
 import { useUploadImage } from '../../hooks/admin/useMenu';
 import { Button, type IconName } from '../ui';
 import { RemoteImage } from './RemoteImage';
+import { Pressable } from '../ui/Pressable';
 
 export interface ImagePickerFieldProps {
   label?: string;

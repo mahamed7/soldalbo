@@ -13,9 +13,10 @@
  * | testID             | string      | —                | |
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { colors, layout } from '../../theme';
 import type { IconName } from './types';
+import { Pressable } from './Pressable';
 
 export interface IconButtonProps {
   icon: IconName;

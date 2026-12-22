@@ -10,7 +10,7 @@
 ┌──────────────────────────── Expo app (Android first) ────────────────────────────┐
 │  expo-router                                                                      │
 │   app/(auth)      Welcome, Login, Register, Forgot/Reset, Admin Login            │
-│   app/(customer)  Bottom tabs: Home · Explore · Orders · Profile  + stack screens │
+│   app/(customer)  Bottom tabs: Explore · Orders · Profile         + stack screens │
 │   app/(admin)     Bottom tabs: Dashboard · Orders · Menu · More   + stack screens │
 │                                                                                    │
 │  src/store/AuthContext  ── tokens in expo-secure-store, role → route group        │

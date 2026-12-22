@@ -15,8 +15,9 @@
  * | testID             | string                                | —          | |
  */
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, radius, shadows, spacing, type ColorName } from '../../theme';
+import { Pressable } from './Pressable';
 
 export type CardVariant = 'elevated' | 'outlined' | 'flat';
 

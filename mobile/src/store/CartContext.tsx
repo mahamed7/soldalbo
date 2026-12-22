@@ -11,7 +11,8 @@
  * - Prices here are display-only: the server reprices every order.
  * - The cart belongs to the signed-in customer: when another customer signs in on the device,
  *   the stored cart is dropped.
- * - `clearBasket(restaurantId)` after that restaurant's order is placed.
+ * - The customer ticks what to order now. `removeOrdered` takes out only the dishes that were
+ *   ordered; everything else stays in the cart.
  *
  * Use it with `useCart()`.
  */
@@ -52,9 +53,11 @@ export interface CartLine {
   specialInstructions: string;
   /** Set when the server said the item is no longer available (ITEM_UNAVAILABLE). */
   unavailable?: boolean;
+  /** Not ticked: stays in the cart and is left out of the next order. */
+  skipped?: boolean;
 }
 
-/** What the customer wants from one restaurant: becomes one order. */
+/** What the customer wants from one restaurant. The ticked lines become one order. */
 export interface CartBasket {
   restaurant: CartRestaurant;
   lines: CartLine[];
@@ -79,6 +82,12 @@ export type AddResult =
   | { status: 'max_lines' }
   | { status: 'max_quantity'; line: CartLine };
 
+export interface OrderedItem {
+  menuItemId: string;
+  quantity: number;
+  specialInstructions?: string;
+}
+
 export interface RemovedLine {
   line: CartLine;
   index: number;
@@ -92,6 +101,11 @@ export interface RemovedLine {
 export interface CartBasketView extends CartBasket {
   itemCount: number;
   subtotalCents: number;
+  /** The ticked lines, with their totals: what checkout orders. */
+  selected: CartLine[];
+  selectedCount: number;
+  selectedCents: number;
+  /** A ticked line is unavailable. */
   hasUnavailable: boolean;
 }
 
@@ -110,8 +124,10 @@ export interface CartContextValue {
   restoreLine: (removed: RemovedLine) => void;
   setNote: (restaurantId: string, note: string) => void;
   markUnavailable: (menuItemIds: string[]) => void;
-  /** After that restaurant's order is placed; the other baskets stay. */
-  clearBasket: (restaurantId: string) => void;
+  /** Tick or untick a line for the next order. */
+  setSelected: (key: string, selected: boolean) => void;
+  /** After an order is placed: takes out what was ordered and keeps the rest. */
+  removeOrdered: (restaurantId: string, items: OrderedItem[]) => void;
 }
 
 export const EMPTY_CART: CartState = { ownerId: null, baskets: [] };
@@ -157,6 +173,7 @@ function parseLines(value: unknown): CartLine[] {
         quantity: clampQuantity(l.quantity),
         specialInstructions,
         unavailable: l.unavailable === true ? true : undefined,
+        skipped: l.skipped === true ? true : undefined,
       };
     });
 }
@@ -225,6 +242,7 @@ export function addToState(
       unitPriceCents: input.item.priceCents,
       quantity: Math.min(MAX_LINE_QUANTITY, total),
       unavailable: undefined,
+      skipped: undefined,
     };
     return {
       next: withLines(lines.map((l) => (l.key === key ? line : l))),
@@ -384,21 +402,51 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [commit],
   );
 
-  const clearBasket = useCallback<CartContextValue['clearBasket']>(
-    (restaurantId) => {
+  const setSelected = useCallback<CartContextValue['setSelected']>(
+    (key, selected) => {
+      commit(mapLines(stateRef.current, (l) => (l.key === key ? { ...l, skipped: selected ? undefined : true } : l)));
+    },
+    [commit],
+  );
+
+  const removeOrdered = useCallback<CartContextValue['removeOrdered']>(
+    (restaurantId, items) => {
+      const ordered = new Map(items.map((i) => [lineKey(i.menuItemId, i.specialInstructions ?? ''), i.quantity]));
       const s = stateRef.current;
-      commit({ ...s, baskets: s.baskets.filter((b) => b.restaurant.id !== restaurantId) });
+      commit({
+        ...s,
+        baskets: s.baskets.map((b) =>
+          b.restaurant.id !== restaurantId
+            ? b
+            : {
+                ...b,
+                note: '',
+                // What is left is ticked again, ready for the next order.
+                lines: b.lines
+                  .map((l) => ({ ...l, quantity: l.quantity - (ordered.get(l.key) ?? 0), skipped: undefined }))
+                  .filter((l) => l.quantity > 0),
+              },
+        ),
+      });
     },
     [commit],
   );
 
   const value = useMemo<CartContextValue>(() => {
-    const baskets = state.baskets.map((b) => ({
-      ...b,
-      itemCount: b.lines.reduce((sum, l) => sum + l.quantity, 0),
-      subtotalCents: b.lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0),
-      hasUnavailable: b.lines.some((l) => l.unavailable),
-    }));
+    const count = (lines: CartLine[]) => lines.reduce((sum, l) => sum + l.quantity, 0);
+    const cents = (lines: CartLine[]) => lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
+    const baskets = state.baskets.map((b) => {
+      const selected = b.lines.filter((l) => !l.skipped);
+      return {
+        ...b,
+        itemCount: count(b.lines),
+        subtotalCents: cents(b.lines),
+        selected,
+        selectedCount: count(selected),
+        selectedCents: cents(selected),
+        hasUnavailable: selected.some((l) => l.unavailable),
+      };
+    });
     return {
       hydrated,
       baskets,
@@ -411,9 +459,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       restoreLine,
       setNote,
       markUnavailable,
-      clearBasket,
+      setSelected,
+      removeOrdered,
     };
-  }, [state, hydrated, addItem, setQuantity, removeLine, restoreLine, setNote, markUnavailable, clearBasket]);
+  }, [state, hydrated, addItem, setQuantity, removeLine, restoreLine, setNote, markUnavailable, setSelected, removeOrdered]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

@@ -1,6 +1,6 @@
 // A2 Dashboard (UI_UX_GUIDE §8, design/screens/admin/02-A2-dashboard.png).
 // Polls every POLL.adminDashboard while focused. Revenue = completed orders with a confirmed payment.
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
@@ -33,7 +33,7 @@ import {
 } from '../../../src/hooks/admin';
 import { useAuth } from '../../../src/hooks/useAuth';
 import { NotificationBell } from '../../../src/components/NotificationBell';
-import { colors, layout, radius, spacing, typography } from '../../../src/theme';
+import { colors, fonts, layout, radius, spacing, typography } from '../../../src/theme';
 import { formatMoney } from '../../../src/utils/formatMoney';
 
 export default function Dashboard() {
@@ -44,7 +44,17 @@ export default function Dashboard() {
   const toVerify = usePaymentsToVerifyCount();
   const setAccepting = useSetAcceptingOrders();
   const [refreshing, setRefreshing] = useState(false);
-  useRefetchOnFocus(dashboard.refetch);
+  // Depend on the refetch functions, which never change. The query objects change after every
+  // request, so depending on them refetches in a loop until the server answers "too many requests".
+  const { refetch: refetchDashboard } = dashboard;
+  const { refetch: refetchToVerify } = toVerify;
+  const { refetch: refetchSettings } = settings;
+  const refetchOnFocus = useCallback(() => {
+    void refetchDashboard();
+    void refetchToVerify();
+    void refetchSettings();
+  }, [refetchDashboard, refetchToVerify, refetchSettings]);
+  useRefetchOnFocus(refetchOnFocus);
 
   const restaurant = settings.data;
   const name = restaurant?.name ?? summary?.name ?? 'Your restaurant';
@@ -151,7 +161,7 @@ export default function Dashboard() {
                 icon="cash-outline"
                 value={formatMoney(data.today.revenueCents)}
                 label="Today's revenue"
-                note="Completed and paid"
+                note="Paid orders"
                 tone="success"
                 testID="stat-revenue"
               />
@@ -172,7 +182,7 @@ export default function Dashboard() {
                 label="Completed"
                 note={
                   data.today.cancelledOrRejected > 0
-                    ? `${data.today.cancelledOrRejected} cancelled or rejected`
+                    ? `${data.today.cancelledOrRejected} cancelled/rejected`
                     : undefined
                 }
                 quietNote
@@ -202,7 +212,7 @@ export default function Dashboard() {
               />
               <QuickAction
                 icon="storefront-outline"
-                label="Restaurant"
+                label="Restaurant settings"
                 onPress={() => router.push(adminRoutes.restaurant)}
               />
             </View>
@@ -266,7 +276,7 @@ function DashboardHeader({
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
       <View style={styles.greetingRow}>
-        <Text style={[styles.greeting, styles.flex]} accessibilityRole="header" numberOfLines={1}>
+        <Text style={[styles.greeting, styles.flex]} accessibilityRole="header" numberOfLines={2}>
           {greeting}
         </Text>
         <NotificationBell color={colors.white} onPress={() => router.push('/(admin)/notifications')} />
@@ -330,14 +340,14 @@ function DashboardSkeleton() {
   return (
     <SkeletonGroup style={styles.skeleton} label="Loading dashboard">
       <View style={styles.gridRow}>
-        <Skeleton height={140} radius={radius.lg} style={styles.flex} />
-        <Skeleton height={140} radius={radius.lg} style={styles.flex} />
+        <Skeleton height={150} radius={radius.lg} style={styles.flex} />
+        <Skeleton height={150} radius={radius.lg} style={styles.flex} />
       </View>
       <View style={styles.gridRow}>
-        <Skeleton height={140} radius={radius.lg} style={styles.flex} />
-        <Skeleton height={140} radius={radius.lg} style={styles.flex} />
+        <Skeleton height={150} radius={radius.lg} style={styles.flex} />
+        <Skeleton height={150} radius={radius.lg} style={styles.flex} />
       </View>
-      <Skeleton height={96} radius={radius.lg} />
+      <Skeleton height={98} radius={radius.lg} />
       <Skeleton height={220} radius={radius.lg} />
     </SkeletonGroup>
   );
@@ -383,9 +393,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickTile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 56, minWidth: 0 },
-  quickIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  quickLabel: { ...typography.label, color: colors.charcoal, flex: 1 },
+  // Icon above the label: two words fit beside each other even on a 320 dp wide phone.
+  quickTile: { flex: 1, gap: spacing.xs, minWidth: 0 },
+  quickIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  quickLabel: { ...typography.caption, fontFamily: fonts.medium, color: colors.charcoal },
   count: {
     position: 'absolute',
     top: -6,

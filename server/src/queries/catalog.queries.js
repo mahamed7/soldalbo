@@ -12,7 +12,18 @@ const RESTAURANT_SORT = {
   name: 1,
   _id: 1,
 };
+const RESTAURANT_SORT_MODES = {
+  recommended: RESTAURANT_SORT,
+  rating: { 'rating.average': -1, 'rating.count': -1, name: 1, _id: 1 },
+  fastest: { 'fulfillment.avgPrepMinutes': 1, 'rating.average': -1, name: 1, _id: 1 },
+  delivery_fee: { 'fulfillment.deliveryFeeCents': 1, 'rating.average': -1, name: 1, _id: 1 },
+};
 const ITEM_POPULAR_SORT = { orderCount: -1, name: 1, _id: 1 };
+const ITEM_SORT_MODES = {
+  popular: ITEM_POPULAR_SORT,
+  price_asc: { priceCents: 1, orderCount: -1, name: 1, _id: 1 },
+  price_desc: { priceCents: -1, orderCount: -1, name: 1, _id: 1 },
+};
 
 const isObjectId = (id) =>
   typeof id === 'string' &&
@@ -74,21 +85,23 @@ async function listRestaurants({
   cuisine,
   fulfillment,
   openNow = false,
+  sort = 'recommended',
   page = 1,
   limit = 20,
   now = new Date(),
 } = {}) {
   const filter = restaurantFilter({ search, cuisine, fulfillment });
+  const order = RESTAURANT_SORT_MODES[sort] || RESTAURANT_SORT;
   const skip = (page - 1) * limit;
 
   if (openNow) {
-    const all = await Restaurant.find(filter).sort(RESTAURANT_SORT).lean();
+    const all = await Restaurant.find(filter).sort(order).lean();
     const open = all.filter((r) => isOpenNow(r, now));
     return { restaurants: open.slice(skip, skip + limit), total: open.length };
   }
 
   const [restaurants, total] = await Promise.all([
-    Restaurant.find(filter).sort(RESTAURANT_SORT).skip(skip).limit(limit).lean(),
+    Restaurant.find(filter).sort(order).skip(skip).limit(limit).lean(),
     Restaurant.countDocuments(filter),
   ]);
   return { restaurants, total };
@@ -105,6 +118,32 @@ async function featuredRestaurants(limit = 10) {
 async function activeRestaurantById(id) {
   if (!isObjectId(String(id))) return null;
   return Restaurant.findOne({ _id: id, isActive: true }).lean();
+}
+
+/** Available, not-deleted items from active restaurants, filtered and paginated for Explore. */
+async function listMenuItems({ cuisine, offersOnly = false, sort = 'popular', page = 1, limit = 20 } = {}) {
+  const names = await activeRestaurantNames();
+  let restaurantIds = [...names.keys()];
+  if (cuisine) {
+    const matching = await Restaurant.find({ isActive: true, cuisines: cuisine }).select('_id').lean();
+    restaurantIds = matching.map((r) => String(r._id));
+  }
+  const filter = {
+    restaurant: { $in: restaurantIds },
+    isDeleted: false,
+    isAvailable: true,
+  };
+  if (offersOnly) {
+    filter.compareAtPriceCents = { $ne: null };
+    filter.$expr = { $gt: ['$compareAtPriceCents', '$priceCents'] };
+  }
+  const order = ITEM_SORT_MODES[sort] || ITEM_POPULAR_SORT;
+  const skip = (page - 1) * limit;
+  const [items, total] = await Promise.all([
+    MenuItem.find(filter).sort(order).skip(skip).limit(limit).lean(),
+    MenuItem.countDocuments(filter),
+  ]);
+  return { items: items.map(withRestaurantName(names)), total };
 }
 
 /** Available, not-deleted items from active restaurants by orderCount desc, with restaurantName. */
@@ -208,6 +247,7 @@ module.exports = {
   escapeRegex,
   isObjectId,
   listRestaurants,
+  listMenuItems,
   featuredRestaurants,
   activeRestaurantById,
   popularItems,

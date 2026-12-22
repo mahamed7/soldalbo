@@ -1,4 +1,4 @@
-// Customer bottom navigation (UI_UX_GUIDE §5, §7): Home · Explore · Orders · Profile.
+// Customer bottom navigation (UI_UX_GUIDE §5, §7): Explore · Orders · Profile.
 // 64 dp + safe area, surface background, top border; active = primary filled icon + label.
 // The cart is not a tab: screens show the floating ViewCartBar instead.
 import type { ComponentProps } from 'react';
@@ -13,7 +13,6 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 const TAB_BAR_HEIGHT = 64;
 
 const TABS: { name: string; title: string; icon: IconName; activeIcon: IconName }[] = [
-  { name: 'home', title: 'Home', icon: 'home-outline', activeIcon: 'home' },
   { name: 'explore', title: 'Explore', icon: 'compass-outline', activeIcon: 'compass' },
   { name: 'orders', title: 'Orders', icon: 'receipt-outline', activeIcon: 'receipt' },
   { name: 'profile', title: 'Profile', icon: 'person-outline', activeIcon: 'person' },
@@ -67,6 +66,8 @@ export default function CustomerTabsLayout() {
           }}
         />
       ))}
+      {/* home.tsx only redirects to Explore, so it has no tab. */}
+      <Tabs.Screen name="home" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -1,5 +1,5 @@
-// C10 Checkout (UI_UX_GUIDE §7) for ONE restaurant's basket (param restaurantId); other baskets
-// stay in the cart. Cards: 1) Contact (prefilled, editable); 2) How do you want it?
+// C10 Checkout (UI_UX_GUIDE §7) for the ticked dishes of ONE restaurant (param restaurantId);
+// everything else stays in the cart. Cards: 1) Contact (prefilled, editable); 2) How do you want it?
 // Pickup / Delivery limited to what the restaurant offers — pickup shows the restaurant address,
 // delivery needs a saved address (district + landmark) or a new one; 3) Payment — only the
 // restaurant's enabled methods; 4) Order summary — items, subtotal, delivery fee, total and the
@@ -18,7 +18,6 @@ import { newIdempotencyKey, type PlaceOrderBody } from '../../src/api/orders';
 import {
   clearPendingOrderAttempt,
   loadPendingOrderAttempt,
-  orderCartFingerprint,
   savePendingOrderAttempt,
   type PendingOrderAttempt,
 } from '../../src/api/pendingOrderStore';
@@ -207,7 +206,7 @@ export default function Checkout() {
           title="Your cart is empty"
           message="Add some dishes before checking out."
           actionLabel="Browse restaurants"
-          onAction={() => router.navigate('/(customer)/(tabs)/home')}
+          onAction={() => router.navigate('/(customer)/(tabs)/explore')}
         />
       </Screen>
     );
@@ -236,11 +235,11 @@ export default function Checkout() {
   const methods = enabledMethods(restaurant);
   const delivery = fulfillment === 'delivery';
   const deliveryFeeCents = delivery ? restaurant.deliveryFeeCents : 0;
-  const totalCents = basket.subtotalCents + deliveryFeeCents;
-  const belowMin = basket.subtotalCents < restaurant.minOrderCents;
+  const totalCents = basket.selectedCents + deliveryFeeCents;
+  const belowMin = basket.selectedCents < restaurant.minOrderCents;
   const selectedAddress = addresses.find((a) => a.id === addressId) ?? null;
   const blocked =
-    !restaurant.isOpenNow || belowMin || basket.hasUnavailable || methods.length === 0 || !fulfillment;
+    !restaurant.isOpenNow || basket.selected.length === 0 || belowMin || basket.hasUnavailable || methods.length === 0 || !fulfillment;
 
   const validate = () => {
     let ok = true;
@@ -363,7 +362,7 @@ export default function Checkout() {
       if (!validate() || !fulfillment || !method || !user?.id) return;
       body = {
         restaurantId: basket.restaurant.id,
-        items: basket.lines.map((l) => ({
+        items: basket.selected.map((l) => ({
           menuItemId: l.menuItemId,
           quantity: l.quantity,
           ...(l.specialInstructions ? { specialInstructions: l.specialInstructions } : {}),
@@ -378,7 +377,6 @@ export default function Checkout() {
         userId: user.id,
         idempotencyKey: newIdempotencyKey(),
         body,
-        cartFingerprint: orderCartFingerprint(body),
         createdAt: Date.now(),
       };
       try {
@@ -395,19 +393,8 @@ export default function Checkout() {
       const order = await placeOrder.mutateAsync({ body, idempotencyKey: attempt.idempotencyKey });
       if (user?.id) await clearPendingOrderAttempt(user.id).catch(() => undefined);
       setPendingAttempt(null);
-      // A retried order may belong to another basket than the one on this screen.
-      const ordered = cart.baskets.find((b) => b.restaurant.id === body.restaurantId);
-      const currentFingerprint = ordered
-        ? orderCartFingerprint({
-            restaurantId: ordered.restaurant.id,
-            items: ordered.lines.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity, specialInstructions: l.specialInstructions || undefined })),
-            fulfillmentType: 'pickup',
-            contact: { name: '', phone: '' },
-            paymentMethod: 'cash',
-            ...(ordered.note.trim() ? { customerNote: ordered.note.trim() } : {}),
-          })
-        : '';
-      if (currentFingerprint === attempt.cartFingerprint) cart.clearBasket(body.restaurantId);
+      // Only what was ordered leaves the cart. A retried order may belong to another basket.
+      cart.removeOrdered(body.restaurantId, body.items);
       // Back from the confirmation goes home, not to this finished checkout.
       if (router.canDismiss()) router.dismissAll();
       router.push(`/(customer)/order/confirmation/${order.id}`);
@@ -446,7 +433,7 @@ export default function Checkout() {
         <Banner
           tone="warning"
           title="An earlier order may already have been received"
-          message="Retry the saved order details to safely confirm it. This will not create a duplicate order; your current cart will stay if it has changed."
+          message="Retry the saved order details to safely confirm it. This will not create a duplicate order. Only the dishes in that order leave your cart."
           testID="checkout-pending-retry"
         />
       ) : null}
@@ -591,12 +578,12 @@ export default function Checkout() {
         <View style={styles.cardHeader}>
           <Text style={styles.cardTitle}>Order summary</Text>
           <TextLink
-            label={showItems ? 'Hide items' : `Show ${pluralize(basket.itemCount, 'item')}`}
+            label={showItems ? 'Hide items' : `Show ${pluralize(basket.selectedCount, 'item')}`}
             onPress={() => setShowItems((v) => !v)}
           />
         </View>
         {showItems
-          ? basket.lines.map((l) => (
+          ? basket.selected.map((l) => (
               <View key={l.key} style={styles.row}>
                 <Text style={[styles.caption, styles.flex]} numberOfLines={2}>
                   {l.quantity}× {l.name}
@@ -608,7 +595,7 @@ export default function Checkout() {
           : null}
         <View style={styles.row}>
           <Text style={styles.label}>Subtotal</Text>
-          <PriceText cents={basket.subtotalCents} />
+          <PriceText cents={basket.selectedCents} />
         </View>
         {delivery ? (
           <View style={styles.row}>
@@ -624,7 +611,7 @@ export default function Checkout() {
         {restaurant.minOrderCents > 0 ? (
           <Text style={[styles.caption, belowMin && styles.error]}>
             Minimum order {formatMoney(restaurant.minOrderCents)} (before delivery fee)
-            {belowMin ? ` — add ${formatMoney(restaurant.minOrderCents - basket.subtotalCents)} more.` : '.'}
+            {belowMin ? ` — add ${formatMoney(restaurant.minOrderCents - basket.selectedCents)} more.` : '.'}
           </Text>
         ) : null}
         <Text style={styles.muted}>The restaurant confirms prices when you place the order.</Text>

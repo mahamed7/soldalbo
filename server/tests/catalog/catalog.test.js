@@ -136,10 +136,34 @@ describe('GET /restaurants', () => {
     expect(notFiltered.body.meta.total).toBe(4);
   });
 
+  it('sorts by rating, fastest prep, or delivery fee', async () => {
+    const slowCheap = await createRestaurant({
+      name: 'Slow Cheap',
+      rating: { average: 4.9, count: 10 },
+      fulfillment: { avgPrepMinutes: 40, deliveryFeeCents: 50 },
+    });
+    const fastPricy = await createRestaurant({
+      name: 'Fast Pricy',
+      isFeatured: true,
+      rating: { average: 3.5, count: 2 },
+      fulfillment: { avgPrepMinutes: 10, deliveryFeeCents: 300 },
+    });
+
+    const byRating = await get('/restaurants?sort=rating');
+    expect(byRating.body.data.map((r) => r.id)).toEqual([slowCheap.id, fastPricy.id]);
+
+    const byFastest = await get('/restaurants?sort=fastest');
+    expect(byFastest.body.data.map((r) => r.id)).toEqual([fastPricy.id, slowCheap.id]);
+
+    const byFee = await get('/restaurants?sort=delivery_fee');
+    expect(byFee.body.data.map((r) => r.id)).toEqual([slowCheap.id, fastPricy.id]);
+  });
+
   it.each([
     ['cuisine=pizza', 'cuisine'],
     ['fulfillment=drone', 'fulfillment'],
     ['openNow=yes', 'openNow'],
+    ['sort=cheapest', 'sort'],
     ['limit=51', 'limit'],
     ['page=0', 'page'],
   ])('rejects %s with 400', async (query, path) => {
@@ -257,6 +281,39 @@ describe('GET /restaurants/:id/menu', () => {
     const hidden = await createRestaurant({ isActive: false });
     expect((await get(`/restaurants/${hidden.id}/menu`)).status).toBe(404);
     expect((await get('/restaurants/zzz/menu')).status).toBe(404);
+  });
+});
+
+describe('GET /menu-items', () => {
+  it('lists available items with cuisine, offersOnly, and sort filters', async () => {
+    const grill = await createRestaurant({ name: 'Grill Spot', cuisines: ['grill'] });
+    const cafe = await createRestaurant({ name: 'Cafe Spot', cuisines: ['cafe'] });
+    const hidden = await createRestaurant({ name: 'Hidden', cuisines: ['grill'], isActive: false });
+    const cheapDeal = await createMenuItem(grill, {
+      name: 'Cheap Deal',
+      priceCents: 200,
+      compareAtPriceCents: 300,
+      orderCount: 1,
+    });
+    const priceyPopular = await createMenuItem(grill, {
+      name: 'Pricey Popular',
+      priceCents: 900,
+      orderCount: 20,
+    });
+    const tea = await createMenuItem(cafe, { name: 'Shaah', priceCents: 100, orderCount: 5 });
+    await createMenuItem(grill, { name: 'Unavailable', isAvailable: false });
+    await createMenuItem(hidden, { name: 'Hidden Dish' });
+
+    const all = await get('/menu-items');
+    expect(all.status).toBe(200);
+    expect(all.body.data.map((i) => i.id)).toEqual([priceyPopular.id, tea.id, cheapDeal.id]);
+    expect(all.body.meta).toEqual({ page: 1, limit: 20, total: 3, totalPages: 1 });
+
+    const byCuisine = await get('/menu-items?cuisine=grill&sort=price_asc');
+    expect(byCuisine.body.data.map((i) => i.id)).toEqual([cheapDeal.id, priceyPopular.id]);
+
+    const offers = await get('/menu-items?offersOnly=true');
+    expect(offers.body.data.map((i) => i.id)).toEqual([cheapDeal.id]);
   });
 });
 

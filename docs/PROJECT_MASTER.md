@@ -30,7 +30,7 @@ There is **no** driver app, driver marketplace, logistics system, super-admin po
 
 ### In scope (MVP)
 - Customer auth: register, login, forgot/reset password, logout.
-- Home (greeting, search, featured restaurants, cuisine categories, popular meals, special offers).
+- Explore, the landing page (search, restaurants and dishes, cuisines, sorting, special offers).
 - Restaurant discovery with search, cuisine filter, fulfillment filter, open/closed indicator.
 - Restaurant details, menu categories, food details, quantity, special instructions.
 - Cart with dishes from any number of restaurants (persisted on device); each restaurant is checked out as its own order.

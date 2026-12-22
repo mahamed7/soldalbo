@@ -11,8 +11,9 @@
  * | testID   | string                  | 'rating' | Stars get `${testID}-1` … `-5`. |
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { colors, layout } from '../../theme';
+import { Pressable } from '../ui/Pressable';
 
 export interface RatingStarsProps {
   value?: number;

@@ -9,11 +9,12 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useCart } from '../../store/CartContext';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
 import { formatMoney } from '../../utils/formatMoney';
 import { pluralize } from './display';
+import { Pressable } from '../ui/Pressable';
 
 export const VIEW_CART_BAR_HEIGHT = 56;
 

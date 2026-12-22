@@ -13,12 +13,13 @@
  * | testID   | string      | —       | |
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { Order } from '../../types/api';
 import { colors, radius, spacing, typography } from '../../theme';
 import { timeAgo } from '../../utils/formatDate';
 import { Button, Card, PaymentBadge, PriceText, StatusBadge } from '../ui';
 import { isPendingTooLong, itemsSummary } from './orderActions';
+import { Pressable } from '../ui/Pressable';
 
 export interface AdminOrderCardProps {
   order: Order;

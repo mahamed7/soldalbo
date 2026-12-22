@@ -3,8 +3,7 @@
   "build": {
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://sodalbo-api.onrender.com" }
+      "android": { "buildType": "apk" }
     }
   }
 }

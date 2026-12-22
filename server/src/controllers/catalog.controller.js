@@ -8,16 +8,29 @@ exports.cuisines = (_req, res) => {
 };
 
 exports.listRestaurants = asyncHandler(async (req, res) => {
-  const { search, cuisine, fulfillment, openNow, page, limit } = req.validQuery;
+  const { search, cuisine, fulfillment, openNow, sort, page, limit } = req.validQuery;
   const { restaurants, total } = await catalog.listRestaurants({
     search,
     cuisine,
     fulfillment,
     openNow,
+    sort,
     page,
     limit,
   });
   ok(res, restaurants, buildMeta({ page, limit }, total));
+});
+
+exports.listMenuItems = asyncHandler(async (req, res) => {
+  const { cuisine, offersOnly, sort, page, limit } = req.validQuery;
+  const { items, total } = await catalog.listMenuItems({
+    cuisine,
+    offersOnly,
+    sort,
+    page,
+    limit,
+  });
+  ok(res, items, buildMeta({ page, limit }, total));
 });
 
 exports.featuredRestaurants = asyncHandler(async (req, res) => {

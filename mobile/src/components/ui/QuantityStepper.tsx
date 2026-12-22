@@ -13,9 +13,10 @@
  * | testID   | string                 | —       | Buttons get `${testID}-decrease`, `-increase`, `-remove`; default prefix 'stepper'. |
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing, typography } from '../../theme';
 import { hitSlopFor, type IconName } from './types';
+import { Pressable } from './Pressable';
 
 export interface QuantityStepperProps {
   value: number;

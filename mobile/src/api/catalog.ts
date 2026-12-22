@@ -27,11 +27,21 @@ export interface SearchResults {
   items: MenuItem[];
 }
 
+export type RestaurantSort = 'recommended' | 'rating' | 'fastest' | 'delivery_fee';
+export type MenuItemSort = 'popular' | 'price_asc' | 'price_desc';
+
 export interface RestaurantFilters {
   search?: string;
   cuisine?: string;
   fulfillment?: FulfillmentType;
   openNow?: boolean;
+  sort?: RestaurantSort;
+}
+
+export interface MenuItemFilters {
+  cuisine?: string;
+  offersOnly?: boolean;
+  sort?: MenuItemSort;
 }
 
 export interface Page<T> {
@@ -46,6 +56,15 @@ function restaurantParams(filters: RestaurantFilters, page: number, limit: numbe
   if (filters.cuisine) params.cuisine = filters.cuisine;
   if (filters.fulfillment) params.fulfillment = filters.fulfillment;
   if (filters.openNow) params.openNow = 'true';
+  if (filters.sort && filters.sort !== 'recommended') params.sort = filters.sort;
+  return params;
+}
+
+function menuItemParams(filters: MenuItemFilters, page: number, limit: number) {
+  const params: Record<string, string | number> = { page, limit };
+  if (filters.cuisine) params.cuisine = filters.cuisine;
+  if (filters.offersOnly) params.offersOnly = 'true';
+  if (filters.sort && filters.sort !== 'popular') params.sort = filters.sort;
   return params;
 }
 
@@ -55,17 +74,12 @@ export const catalogApi = {
   restaurants: (filters: RestaurantFilters = {}, page = 1, limit = 20): Promise<Page<RestaurantSummary>> =>
     api.get<RestaurantSummary[]>('/restaurants', restaurantParams(filters, page, limit)),
 
-  featured: (limit = 10) =>
-    api.get<RestaurantSummary[]>('/restaurants/featured', { limit }).then((r) => r.data),
+  menuItems: (filters: MenuItemFilters = {}, page = 1, limit = 20): Promise<Page<MenuItem>> =>
+    api.get<MenuItem[]>('/menu-items', menuItemParams(filters, page, limit)),
 
   restaurant: (id: string) => api.get<Restaurant>(`/restaurants/${id}`).then((r) => r.data),
 
   menu: (id: string) => api.get<RestaurantMenu>(`/restaurants/${id}/menu`).then((r) => r.data),
-
-  popular: (limit = 10) =>
-    api.get<MenuItem[]>('/menu-items/popular', { limit }).then((r) => r.data),
-
-  offers: (limit = 10) => api.get<MenuItem[]>('/menu-items/offers', { limit }).then((r) => r.data),
 
   menuItem: (id: string) => api.get<MenuItemDetail>(`/menu-items/${id}`).then((r) => r.data),
 

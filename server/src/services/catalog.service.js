@@ -15,6 +15,11 @@ async function listRestaurants(filters) {
   return { restaurants: restaurants.map((r) => serialize.restaurantSummary(r, now)), total };
 }
 
+async function listMenuItems(filters) {
+  const { items, total } = await catalog.listMenuItems(filters);
+  return { items: items.map(withName), total };
+}
+
 async function featuredRestaurants(limit) {
   const now = new Date();
   const rows = await catalog.featuredRestaurants(limit);
@@ -70,6 +75,7 @@ async function search(q, limit) {
 module.exports = {
   cuisines,
   listRestaurants,
+  listMenuItems,
   featuredRestaurants,
   getRestaurant,
   getMenu,

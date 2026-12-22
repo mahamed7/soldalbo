@@ -57,7 +57,7 @@ export default function Orders() {
         title={EMPTY[scope].title}
         message={EMPTY[scope].message}
         actionLabel="Browse restaurants"
-        onAction={() => router.push('/(customer)/(tabs)/home')}
+        onAction={() => router.push('/(customer)/(tabs)/explore')}
         testID={`orders-empty-${scope}`}
       />
     );

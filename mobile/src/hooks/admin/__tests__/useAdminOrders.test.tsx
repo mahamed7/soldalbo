@@ -6,10 +6,16 @@ import { adminOrdersApi } from '../../../api/adminOrders';
 import type { Order } from '../../../types/api';
 import { makeOrder } from '../../../components/admin/__fixtures__/orders';
 import { adminKeys } from '../keys';
-import { useOrderActions } from '../useAdminOrders';
+import { useOrderActions, usePendingOrdersCount } from '../useAdminOrders';
+
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+  useFocusEffect: jest.fn(),
+}));
 
 jest.mock('../../../api/adminOrders', () => ({
   adminOrdersApi: {
+    list: jest.fn(),
     accept: jest.fn(),
     reject: jest.fn(),
     updateStatus: jest.fn(),
@@ -17,6 +23,7 @@ jest.mock('../../../api/adminOrders', () => ({
 }));
 
 const api = adminOrdersApi as unknown as {
+  list: jest.Mock<(params: { status?: string; limit?: number }) => Promise<{ orders: Order[]; counts: Record<string, number> }>>;
   accept: jest.Mock<(id: string, minutes?: number) => Promise<Order>>;
   reject: jest.Mock<(id: string, reason: string) => Promise<Order>>;
   updateStatus: jest.Mock<
@@ -79,5 +86,27 @@ describe('restaurant-admin order mutations', () => {
       confirmCashReceived: true,
     });
     expect(client.getQueryData(adminKeys.order(ready.id))).toEqual(completed);
+  });
+
+  it('invalidates order and dashboard caches when pending count rises', async () => {
+    const { client, wrapper } = setup(makeOrder());
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const counts = (pending: number) => ({
+      orders: [],
+      counts: { pending, accepted: 0, preparing: 0, ready: 0, completed: 0, cancelled: 0 },
+    });
+    api.list.mockResolvedValueOnce(counts(0)).mockResolvedValueOnce(counts(1));
+
+    const { result } = await renderHook(() => usePendingOrdersCount(), { wrapper });
+    await waitFor(() => expect(result.current.data).toBe(0));
+    expect(invalidate).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.refetch();
+    });
+
+    await waitFor(() => expect(result.current.data).toBe(1));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: adminKeys.orders() });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: adminKeys.dashboard() });
   });
 });

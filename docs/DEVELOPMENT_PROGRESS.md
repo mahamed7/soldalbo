@@ -150,12 +150,14 @@ Updated 2026-12-08 (evening) after checking the code and running the suites on t
 | 2026-12-08 | Orders, payments, catalog, admin API, E2E tests; customer and admin portals; NativeWind; Postman collection; Milestone 1 playbook, pitch and Q&A | API_DOCUMENTATION, DATABASE_SCHEMA, TESTING_REPORT, docs/milestones/ |
 | 2026-12-08 | Launch city changed to Borama (D-21); task tracker and milestone tables brought up to date; course milestone table and "What is left" list added | DEVELOPMENT_PROGRESS, API_DOCUMENTATION, DATABASE_SCHEMA, PROJECT_MASTER, UI_UX_GUIDE, milestone docs, README |
 | 2026-12-16 | Frontend and backend integration check: one server-address setting, sessions survive connection and server errors, clear answer when the database is down, rate limits per account | API_DOCUMENTATION, SYSTEM_ARCHITECTURE, INTEGRATION_GUIDE, DEPLOYMENT, Milestone 1 playbook |
-| 2026-12-18 | Ready for hosting: `render.yaml`, `mobile/eas.json`, photos kept in MongoDB, live and staging servers leave each other's payments alone | server/DEPLOYMENT |
+| 2026-12-18 | Ready for hosting: `mobile/eas.json`, photos kept in MongoDB, live and staging servers leave each other's payments alone | server/DEPLOYMENT |
 | 2026-12-18 | Milestone 3 playbook: preparation plan, 5-minute demo script, setup, question bank, backup plans | docs/milestones/MILESTONE_3_PLAYBOOK, README |
 | 2026-12-18 | The cart holds dishes from several restaurants; each restaurant is checked out and paid as its own order. "Start a new cart?" removed | PROJECT_MASTER, UI_UX_GUIDE, SYSTEM_ARCHITECTURE |
 | 2026-12-18 | Changing a password signs out every other device at once (their login and renewal tokens stop working); the current device stays logged in | API_DOCUMENTATION |
 | 2026-12-18 | Notifications (bell, list, phone alerts) for order and payment changes. Speed: faster password checks, fewer database trips, compressed answers, cached restaurant names; the app loads the next screen on tap and checks the saved login while fonts load | NOTIFICATIONS, API_DOCUMENTATION |
 | 2026-12-17 | In-app ZAAD and eDahab payments through SifaloPay, off until `PAYMENT_PROVIDER=sifalopay`; manual references stay the default | PAYMENT_INTEGRATION_GUIDE §0, API_DOCUMENTATION, SYSTEM_ARCHITECTURE |
+| 2026-12-22 | Dashboard no longer repeats requests in a loop when the server is down; the server finds the Atlas address through public DNS when the router cannot, and explains start-up errors; the online host was removed | DEPLOYMENT, NEXT_STEPS |
+| 2026-12-22 | Customer Home merged into Explore; cart dishes can be ticked, and only ticked ones are ordered while the rest stay | UI_UX_GUIDE, PROJECT_MASTER, SYSTEM_ARCHITECTURE |
 
 ## Open questions for the owner
 

@@ -12,11 +12,8 @@ export {
   ratingText,
   type RestaurantCardProps,
 } from './RestaurantCard';
-export { RestaurantCardCompact, type RestaurantCardCompactProps } from './RestaurantCardCompact';
-export { FoodCard, discountLabel, type FoodCardProps } from './FoodCard';
 export { FoodRow, type FoodRowProps } from './FoodRow';
 export { CategoryPill, type CategoryPillProps } from './CategoryPill';
-export { OfferBanner, type OfferBannerProps } from './OfferBanner';
 export { CartItemRow, type CartItemRowProps } from './CartItemRow';
 export { OrderCard, type OrderCardProps } from './OrderCard';
 export { OrderStatusBadge } from './OrderStatusBadge';

@@ -45,6 +45,7 @@ export function StatCard({ icon, value, label, note, quietNote = false, tone = '
   return (
     <Card
       onPress={onPress}
+      padding={spacing.sm}
       style={styles.card}
       accessibilityLabel={`${label}: ${value}${note ? `. ${note}` : ''}`}
       testID={testID}
@@ -58,11 +59,10 @@ export function StatCard({ icon, value, label, note, quietNote = false, tone = '
       <Text style={styles.label} numberOfLines={2}>
         {label}
       </Text>
-      {note ? (
-        <Text style={[styles.note, { color: quietNote ? colors.textSecondary : colors[t.text] }]} numberOfLines={2}>
-          {note}
-        </Text>
-      ) : null}
+      {/* Always takes one line, so cards with and without a note have the same height. */}
+      <Text style={[styles.note, { color: quietNote ? colors.textSecondary : colors[t.text] }]} numberOfLines={2}>
+        {note ?? ' '}
+      </Text>
     </Card>
   );
 }

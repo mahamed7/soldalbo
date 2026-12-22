@@ -1,6 +1,7 @@
 const env = require('./config/env');
-const { connectDb, disconnectDb, canUseTransactions } = require('./config/db');
+const { connectDb, connectionHelp, disconnectDb, canUseTransactions } = require('./config/db');
 const { createApp } = require('./app');
+const { Restaurant } = require('./models');
 const { startSweeper } = require('./services/payment/walletCharge');
 
 async function main() {
@@ -8,6 +9,10 @@ async function main() {
   console.log(
     `MongoDB connected (${canUseTransactions() ? 'transactions on' : 'standalone: ordered writes'})`,
   );
+
+  if (!(await Restaurant.exists({}))) {
+    console.warn('This database has no restaurants, so the app will look empty. See "Add the demo data" in README.md.');
+  }
 
   const app = createApp();
   const server = app.listen(env.PORT, env.HOST, () => {
@@ -30,5 +35,7 @@ async function main() {
 
 main().catch((err) => {
   console.error('Failed to start:', err.message);
+  const help = connectionHelp(err);
+  if (help) console.error(help);
   process.exit(1);
 });

@@ -46,8 +46,8 @@ export type FulfillmentType = (typeof FULFILLMENT_TYPES)[keyof typeof FULFILLMEN
 
 // Polling intervals in ms (SYSTEM_ARCHITECTURE §6).
 export const POLL = {
-  customerTracking: 15_000,
-  customerOrders: 30_000,
-  adminOrders: 20_000,
-  adminDashboard: 60_000,
+  customerTracking: 10_000,
+  customerOrders: 20_000,
+  adminOrders: 10_000,
+  adminDashboard: 15_000,
 } as const;

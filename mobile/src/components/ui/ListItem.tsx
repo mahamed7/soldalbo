@@ -17,9 +17,10 @@
  */
 import type { ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, spacing, typography } from '../../theme';
 import type { IconName } from './types';
+import { Pressable } from './Pressable';
 
 export interface ListItemProps {
   title: string;

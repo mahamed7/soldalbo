@@ -9,8 +9,9 @@
  * | onPress  | () => void | —       | |
  * | testID   | string     | —       | |
  */
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { colors, fonts, layout, spacing, typography } from '../../theme';
+import { Pressable } from '../ui/Pressable';
 
 export interface CategoryPillProps {
   label: string;

@@ -8,7 +8,7 @@
  * | placeholder     | string                    | 'Search restaurants or dishes'   | Also the accessibilityLabel. |
  * | onSubmit        | (text: string) => void    | —                                | Keyboard "search" key. |
  * | onClear         | () => void                | onChangeText('')                 | Clear (✕) button, shown when value is not empty. |
- * | onPress         | () => void                | —                                | Read-only mode: the bar is one button (Home → Explore). |
+ * | onPress         | () => void                | —                                | Read-only mode: the bar is one button. |
  * | maxLength       | number                    | 100                              | Keep at or below the server's limit for the endpoint. |
  * | autoFocus       | boolean                   | false                            | |
  * | ref             | Ref<TextInputInstance>            | —                                | |
@@ -18,7 +18,6 @@
 import type { Ref } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -28,6 +27,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { colors, fonts, layout, radius, spacing, typography } from '../../theme';
+import { Pressable } from './Pressable';
 
 export interface SearchBarProps {
   value?: string;
@@ -84,7 +84,7 @@ export function SearchBar({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={colors.textSecondary}
         selectionColor={colors.primary}
         cursorColor={colors.primary}
         autoFocus={autoFocus}
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     color: colors.charcoal,
     includeFontPadding: false,
   },
-  placeholder: { color: colors.textMuted },
+  placeholder: { color: colors.textSecondary },
   input: { paddingVertical: 0, minHeight: 46, marginRight: spacing.sm },
   clear: {
     width: layout.minTouch - 4,

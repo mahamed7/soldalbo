@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
   clearPendingOrderAttempt,
   loadPendingOrderAttempt,
-  orderCartFingerprint,
   savePendingOrderAttempt,
   type PendingOrderAttempt,
 } from '../pendingOrderStore';
@@ -23,7 +22,6 @@ const attempt: PendingOrderAttempt = {
     contact: { name: 'Ayaan', phone: '+252634000001' },
     paymentMethod: 'cash',
   },
-  cartFingerprint: 'cart-signature',
   createdAt: 1,
 };
 
@@ -61,26 +59,5 @@ describe('pending order recovery storage', () => {
     );
 
     await expect(loadPendingOrderAttempt('customer-1')).resolves.toBeNull();
-  });
-
-  it('fingerprints the restaurant and purchased lines, independent of line order', () => {
-    const base = attempt.body;
-    const reordered = {
-      ...base,
-      items: [
-        { menuItemId: 'item-2', quantity: 1 },
-        { menuItemId: 'item-1', quantity: 2 },
-      ],
-    };
-    const reversed = { ...reordered, items: [...reordered.items].reverse() };
-
-    expect(orderCartFingerprint(reordered)).toBe(orderCartFingerprint(reversed));
-    expect(orderCartFingerprint(base)).not.toBe(orderCartFingerprint(reordered));
-  });
-
-  it('treats a changed restaurant note as a different cart', () => {
-    expect(orderCartFingerprint(attempt.body)).not.toBe(
-      orderCartFingerprint({ ...attempt.body, customerNote: 'Please call on arrival' }),
-    );
   });
 });

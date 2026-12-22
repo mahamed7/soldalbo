@@ -51,7 +51,7 @@ Replace "Member N" with real names. Speak as if to a restaurant owner, not a pro
 | Time | Who | Say | Do |
 |---|---|---|---|
 | 0:00–0:25 | Member 1 | "In Borama, ordering food means calling, waiting, and paying by hand. The restaurant writes it on paper and mistakes happen. **SoDalbo** puts the menu, the order and the payment in one app." | Welcome screen on the projector |
-| 0:25–1:00 | Member 2 | "I'm a new customer. I register with my phone number." | Phone A: **Create account** → the Home screen opens |
+| 0:25–1:00 | Member 2 | "I'm a new customer. I register with my phone number." | Phone A: **Create account** → the Explore screen opens |
 | 1:00–1:35 | Member 2 | "I choose a juice bar, add a mango juice for $1.50, and pay with ZAAD." | Geed Cambe → Fresh mango juice → cart → checkout → **ZAAD** → **Place order** |
 | 1:35–2:05 | Member 3 | "The phone never talks to SifaloPay. It asks **our** server, and our server calls SifaloPay with a key kept in `.env`. Right now the key is **wrong on purpose**." | Pay with `63 1111111` → **"In-app payment is not available right now. You were not charged."** |
 | 2:05–2:20 | Member 3 | "The app still works, the order is safe, and nobody was charged. I start the server with the right key." | Laptop: `Ctrl+C` in window 1, Enter in window 2 (§4) |
@@ -158,7 +158,7 @@ The lecturer may ask anyone about anything. Everyone reads all of it, plus the q
 
 ## 6. Screen check (Member 5, on a real phone)
 
-Open each screen: Welcome, Register, Login, Home, Restaurant, Dish, Cart, Checkout, Order, Orders, Notifications, Profile, then all admin screens.
+Open each screen: Welcome, Register, Login, Explore, Restaurant, Dish, Cart, Checkout, Order, Orders, Notifications, Profile, then all admin screens.
 
 - [ ] No text is cut off or hidden behind the keyboard
 - [ ] Buttons and cards look the same on every screen

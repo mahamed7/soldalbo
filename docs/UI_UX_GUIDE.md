@@ -67,8 +67,8 @@ Respect system font scaling up to 1.3×; layouts must not clip.
 |---|---|
 | **Button** | Variants: `primary` (orange fill, white text), `secondary` (charcoal fill, white), `outline` (1.5 px border `border`, charcoal text), `ghost` (text `primaryText`), `danger` (error fill). Sizes: `lg` 52 h (default, full width), `md` 44 h, `sm` 36 h. States: pressed (darken), disabled (40 % opacity), loading (spinner replaces label, width fixed). Optional left icon. |
 | **TextField** | 52 h, radius 12, `surface` fill, 1 px `border`; focus border `primary` 1.5 px; error border `error` + caption below; label above (label token); helper text below. Variants: `PasswordField` (eye toggle), `PhoneField` (fixed `+252` prefix chip), multiline (min 96 h). |
-| **SearchBar** | 48 h, pill radius, `surface`, search icon left, clear button right; tapping on Home navigates to Explore with focus. |
-| **Chip / CategoryPill** | 36 h pill; default `surface` + border; selected `primary` fill + white text. Horizontal scroll rows with 8 gap. |
+| **SearchBar** | 48 h, pill radius, `surface`, search icon left, clear button right. |
+| **Chip / CategoryPill** | 36 h pill; default `surface` + border; selected `primarySoft` fill, `primary` border and `primaryText` label (readable contrast, D-15). Horizontal scroll rows with 8 gap. |
 | **RestaurantCard** | Full-width card, cover 16:9 radius 16 top; overlay availability badge top-left ("Open" success / "Closed" error-soft); logo avatar 40 overlapping bottom-left; body: name (h3), cuisines (caption), meta row: ★ 4.6 (128) · 20–30 min · icons for Pickup/Delivery. Closed restaurants: image desaturated 60 %. |
 | **RestaurantCardCompact** | 240 w horizontal card for Featured carousel. |
 | **FoodCard** | 160 w vertical card for Popular/Offers: 1:1 image radius 12, name (bodyMedium, 2 lines), restaurant (caption), price + round `+` button 32 (primary). Offer: "-20 %" badge top-left. |
@@ -79,7 +79,8 @@ Respect system font scaling up to 1.3×; layouts must not clip.
 | **PaymentBadge** | Same shape; mapping in §6. Method logos as text badges "ZAAD", "eDahab", "Cash" (no third-party logos unless owner provides licensed assets). |
 | **OrderTimeline** | Vertical stepper: completed steps `success` filled circle + check, current step `primary` ring with pulse, upcoming `border` outline; each step shows title + time. Rejected/cancelled: timeline stops with red ✕ step and reason. |
 | **OrderCard** | Restaurant logo, name, order number, date, item count, total, StatusBadge; active orders show progress bar. |
-| **StatCard** (admin) | Icon in soft circle, value (h1), label (caption), optional delta. 2×2 grid. |
+| **Pressable** | Use `components/ui/Pressable` when `style` is `({ pressed }) => ...`: NativeWind drops function styles on React Native's own Pressable, so the element loses its background and layout on phones. |
+| **StatCard** (admin) | Icon in soft circle, value (h1), label (caption), optional one-line note. 2×2 grid, all four cards the same size. |
 | **SalesChart** (admin) | 7 vertical bars (react-native-svg), today highlighted `primary`, others `primarySoft`; tap bar → tooltip with orders + revenue. |
 | **AdminOrderCard** | Order number + elapsed time ("4 min ago", turns `warning` after 10 min pending), customer name, items summary ("2× Bariis, 1× Shaah"), total, fulfillment icon, StatusBadge + PaymentBadge; pending cards have inline **Reject** (outline) / **Accept** (primary) buttons. |
 | **StatusUpdateSheet** (admin) | Bottom sheet with only the valid next statuses as large buttons; cancel requires reason. |
@@ -117,7 +118,7 @@ Timeline steps shown to the customer: **Placed (pending) → Accepted → Prepar
 
 ## 7. Customer Portal screens
 
-Bottom tabs: **Home · Explore · Orders · Profile** (Ionicons `home`, `compass`, `receipt`, `person`). When the cart has items, a floating **View cart bar** (charcoal, 56 h, "3 items · $11.50 · View cart") sits above the tab bar on Home, Explore, Restaurant and Food screens.
+Bottom tabs: **Explore · Orders · Profile** (Ionicons `compass`, `receipt`, `person`). When the cart has items, a floating **View cart bar** (charcoal, 56 h, "3 items · $11.50 · View cart") sits above the tab bar on Home, Explore, Restaurant and Food screens.
 
 | # | Screen | Key content |
 |---|---|---|
@@ -125,11 +126,11 @@ Bottom tabs: **Home · Explore · Orders · Profile** (Ionicons `home`, `compass
 | C2 | **Login** | Back, title "Welcome back", Phone or email, Password, "Forgot password?" link, **Log in**, footer "New here? Create account" |
 | C3 | **Register** | Full name, Phone (+252), Email (optional), Password (with strength hint), Confirm password, terms caption, **Create account** |
 | C4 | **Forgot password** | Phone or email → **Send code**; step 2 (C4b Reset): 6-digit code boxes, new password, confirm, **Reset password**; success toast → Login |
-| C5 | **Home** | "Good afternoon, Amina 👋" + location chip "Borama", SearchBar, cuisine pills row, **Special offers** banner carousel (orange gradient cards with dish image, "Suqaar with sabaayad — now $3.00", Naasa Hablood Grill; Bariis stays $5.00 so it matches the demo order), **Featured restaurants** horizontal compact cards, **Popular meals** FoodCards, **All restaurants nearby** vertical RestaurantCards |
-| C6 | **Explore** | SearchBar (auto-focus when opened from Home), filter chips: All · Open now · Pickup · Delivery, cuisine pills, results count, RestaurantCard list; search results split "Restaurants" / "Dishes"; empty state "No restaurants match your search" + Clear filters |
+| C5 | *Removed* | Merged into Explore (22 December 2026): both pages listed the same restaurants and dishes. |
+| C6 | **Explore** | The landing page. Title with notification bell, SearchBar, Restaurants / Dishes switch (dishes have a quick **+** to add to the cart), filter chips: All · Open now · Pickup · Delivery, cuisine pills, results count, RestaurantCard list; search results split "Restaurants" / "Dishes"; empty state "No restaurants match your search" + Clear filters |
 | C7 | **Restaurant details** | Collapsible 16:9 cover with back/share buttons, logo, name, cuisines, ★ rating, open status + today's hours ("Open · closes 10:30 PM"), info row (prep time, pickup/delivery, delivery fee, min order); description (expandable); sticky category tabs; FoodRow list grouped by category; Closed state: banner "Closed now — opens 7:00 AM", add buttons disabled |
 | C8 | **Food details** | 1:1 hero image (bottom sheet style over image), name (h1), restaurant link, description, price (offer shows struck original), Special instructions field (optional, 200 chars), sticky bottom: QuantityStepper + **Add to cart · $10.00**. Dishes from other restaurants stay in the cart |
-| C9 | **Cart** | One section per restaurant: header (logo + name), CartItemRows, "Add more items" link, note field, Subtotal, min-order / closed warnings and its own **Continue to checkout · $11.50**, because each restaurant gets its own order. "Order from another restaurant" link; empty state "Your cart is empty" + Browse restaurants |
+| C9 | **Cart** | One section per restaurant: header (logo + name), CartItemRows with a tick box (only ticked dishes are ordered, the rest stay in the cart), "Add more items" link, note field, Subtotal, min-order / closed warnings and its own **Continue to checkout · $11.50**, because each restaurant gets its own order. "Order from another restaurant" link; empty state "Your cart is empty" + Browse restaurants |
 | C10 | **Checkout** | Sections as cards: 1) **Contact** (name, phone — prefilled, editable); 2) **How do you want it?** segmented: Pickup / Delivery (disabled option shows "Not offered"); pickup shows restaurant address + landmark; delivery shows saved address selector + "Add new address" + restaurant delivery note; 3) **Payment** radio cards: ZAAD, eDahab, Cash (only enabled methods) with helper text "You'll pay the restaurant's ZAAD merchant number after placing the order"; 4) **Order summary** collapsible items, subtotal, delivery fee, **Total**; sticky **Place order · $12.50** |
 | C11 | **Order confirmation** | Success check animation, "Order placed!", order number SD-261206-0042, restaurant, ETA text; **For ZAAD/eDahab:** payment instruction card: "Send **$12.50** via ZAAD to merchant **5 xxx xxx**, then enter your transaction reference" + fields (Transaction reference, Phone you paid from) + **Submit payment reference** + "I'll do it later"; **Cash:** "Pay $12.50 in cash on pickup/delivery"; buttons **Track order** / **Back to your cart** (when other restaurants are still in it) / Back to home |
 | C12 | **Order tracking** | Header with order number, StatusBadge, OrderTimeline with timestamps, ETA card, restaurant contact row (call button `tel:`), fulfillment info, items + totals, **Payment card** (method, PaymentBadge, reference, rejection reason + resubmit form when rejected), Cancel order (only pending), rating stars after completion |
@@ -171,7 +172,7 @@ Forms: inline validation on blur, submit button disabled while submitting, serve
 
 ## 10. Prototype flows (Figma)
 
-**Customer:** C1 Welcome → C2 Login → C5 Home → C7 Restaurant (Barwaaqo Kitchen) → C8 Food (Bariis iskukaris) → *Add to cart* → C9 Cart → C10 Checkout (Delivery + ZAAD) → C11 Confirmation (submit reference) → C12 Tracking (Preparing).
+**Customer:** C1 Welcome → C2 Login → C6 Explore → C7 Restaurant (Barwaaqo Kitchen) → C8 Food (Bariis iskukaris) → *Add to cart* → C9 Cart → C10 Checkout (Delivery + ZAAD) → C11 Confirmation (submit reference) → C12 Tracking (Preparing).
 
 **Admin:** A1 Login → A2 Dashboard → A3 Orders (Pending) → A4 Order details → *Accept* (ETA sheet) → A4 status Accepted → *Start preparing* → *Out for delivery* → *Confirm payment* (A9) → *Mark completed* → A4 Completed state.
 

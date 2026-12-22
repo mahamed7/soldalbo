@@ -1,5 +1,6 @@
 // Admin orders (wraps the Main Agent's api/adminOrders.ts). Lists and details poll every
 // POLL.adminOrders while the screen is focused.
+import { useEffect, useRef } from 'react';
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -30,13 +31,24 @@ export function useAdminOrders(filters: OrderFilters) {
 
 /** Pending orders count for the tab badge and the dashboard (counts cover every order). */
 export function usePendingOrdersCount() {
+  const qc = useQueryClient();
   const refetchInterval = useFocusPolling(POLL.adminOrders);
-  return useQuery({
+  const query = useQuery({
     queryKey: adminKeys.pendingCount(),
     queryFn: () => adminOrdersApi.list({ status: 'pending', limit: 1 }),
     select: (d) => d.counts.pending,
     refetchInterval,
   });
+  const prev = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const count = query.data;
+    if (count === undefined) return;
+    if (prev.current !== undefined && count > prev.current) {
+      void invalidateOrderData(qc);
+    }
+    prev.current = count;
+  }, [query.data, qc]);
+  return query;
 }
 
 export function useAdminOrder(id: string) {
