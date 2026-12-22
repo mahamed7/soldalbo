@@ -46,13 +46,14 @@ const COPY = {
   offers: 'Special offers',
   featured: 'Featured restaurants',
   popular: 'Popular meals',
-  all: 'All restaurants nearby',
-  emptyTitle: 'No restaurants yet',
-  emptyMessage: 'Restaurants in Borama will show up here soon.',
-  more: 'Show more restaurants',
+  openNow: 'Open right now',
+  emptyTitle: 'Closed for now',
+  emptyMessage: 'No restaurants are open at this hour. Browse all places to see opening times.',
+  browseAll: 'Browse all restaurants & dishes',
 };
 
-const NO_FILTERS = {};
+const OPEN_NOW_FILTERS = { openNow: true } as const;
+const HOME_OPEN_LIMIT = 4;
 
 function HorizontalSkeleton({ width, height }: { width: number; height: number }) {
   return (
@@ -70,17 +71,18 @@ export default function Home() {
   const offers = useOfferItems();
   const featured = useFeaturedRestaurants();
   const popular = usePopularItems();
-  const all = useRestaurants(NO_FILTERS);
+  const openNow = useRestaurants(OPEN_NOW_FILTERS, true, HOME_OPEN_LIMIT);
   const [refreshing, setRefreshing] = useState(false);
 
   const firstName = user?.name.trim().split(/\s+/)[0] ?? '';
-  const restaurants = all.data?.pages.flatMap((p) => p.data) ?? [];
-  const queries = [offers, featured, popular, all];
+  const openRestaurants = openNow.data?.pages[0]?.data ?? [];
+  const totalOpen = openNow.data?.pages[0]?.meta?.total ?? openRestaurants.length;
+  const queries = [offers, featured, popular, openNow];
   const nothingLoaded = queries.every((q) => q.isError && !q.data);
 
   const refetchAll = async () => {
     setRefreshing(true);
-    await Promise.allSettled([offers.refetch(), featured.refetch(), popular.refetch(), all.refetch()]);
+    await Promise.allSettled([offers.refetch(), featured.refetch(), popular.refetch(), openNow.refetch()]);
     setRefreshing(false);
   };
 
@@ -121,7 +123,7 @@ export default function Home() {
       <Screen edges={['top', 'left', 'right']} scroll contentContainerStyle={styles.errorWrap}>
         {header}
         <ErrorState
-          error={all.error}
+          error={openNow.error}
           onRetry={() => void refetchAll()}
           retrying={refreshing}
           style={styles.flexCenter}
@@ -143,20 +145,19 @@ export default function Home() {
       >
       {header}
 
-      <OfflineBanner error={all.error ?? offers.error} style={styles.padded} />
+      <OfflineBanner error={openNow.error ?? offers.error} style={styles.padded} />
 
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.hRow}
-        accessibilityLabel="Cuisines"
+        accessibilityLabel="Browse by cuisine"
       >
-        <Chip label="All" selected onPress={() => router.push('/(customer)/(tabs)/explore')} />
         {CUISINES.map((c) => (
           <Chip
             key={c.key}
             label={c.label}
-            onPress={() => router.push({ pathname: '/(customer)/(tabs)/explore', params: { cuisine: c.key } })}
+            onPress={() => router.push({ pathname: '/(customer)/(tabs)/explore', params: { cuisine: c.key, tab: 'restaurants' } })}
           />
         ))}
       </ScrollView>
@@ -168,7 +169,11 @@ export default function Home() {
         </View>
       ) : offers.data && offers.data.length > 0 ? (
         <View style={styles.section}>
-          <SectionHeader title={COPY.offers} style={styles.padded} />
+          <SectionHeader
+            title={COPY.offers}
+            onAction={() => router.push({ pathname: '/(customer)/(tabs)/explore', params: { tab: 'dishes', offers: '1' } })}
+            style={styles.padded}
+          />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRow}>
             {offers.data.map((item) => (
               <OfferBanner key={item.id} item={item} width={offerWidth} onPress={() => openFood(item.id)} />
@@ -184,7 +189,11 @@ export default function Home() {
         </View>
       ) : featured.data && featured.data.length > 0 ? (
         <View style={styles.section}>
-          <SectionHeader title={COPY.featured} onAction={() => router.push('/(customer)/(tabs)/explore')} style={styles.padded} />
+          <SectionHeader
+            title={COPY.featured}
+            onAction={() => router.push({ pathname: '/(customer)/(tabs)/explore', params: { tab: 'restaurants', quick: 'all' } })}
+            style={styles.padded}
+          />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRow}>
             {featured.data.map((r) => (
               <RestaurantCardCompact key={r.id} restaurant={r} onPress={() => openRestaurant(r.id)} />
@@ -200,7 +209,12 @@ export default function Home() {
         </View>
       ) : popular.data && popular.data.length > 0 ? (
         <View style={styles.section}>
-          <SectionHeader title={COPY.popular} style={styles.padded} />
+          <SectionHeader
+            title={COPY.popular}
+            actionLabel="All dishes"
+            onAction={() => router.push({ pathname: '/(customer)/(tabs)/explore', params: { tab: 'dishes', offers: '0' } })}
+            style={styles.padded}
+          />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hRow}>
             {popular.data.map((item) => (
               <FoodCard key={item.id} item={item} onPress={() => openFood(item.id)} />
@@ -210,26 +224,37 @@ export default function Home() {
       ) : null}
 
       <View style={[styles.section, styles.padded]}>
-        <SectionHeader title={COPY.all} />
-        {all.isPending ? (
-          <LoadingState variant="card" count={2} label="Loading restaurants" />
-        ) : all.isError && restaurants.length === 0 ? (
-          <ErrorState error={all.error} onRetry={() => void all.refetch()} retrying={all.isRefetching} />
-        ) : restaurants.length === 0 ? (
-          <EmptyState icon="storefront-outline" title={COPY.emptyTitle} message={COPY.emptyMessage} />
+        <SectionHeader
+          title={COPY.openNow}
+          onAction={
+            totalOpen > openRestaurants.length
+              ? () => router.push({ pathname: '/(customer)/(tabs)/explore', params: { tab: 'restaurants', quick: 'open' } })
+              : undefined
+          }
+        />
+        {openNow.isPending ? (
+          <LoadingState variant="card" count={2} label="Loading open restaurants" />
+        ) : openNow.isError && openRestaurants.length === 0 ? (
+          <ErrorState error={openNow.error} onRetry={() => void openNow.refetch()} retrying={openNow.isRefetching} />
+        ) : openRestaurants.length === 0 ? (
+          <EmptyState
+            icon="time-outline"
+            title={COPY.emptyTitle}
+            message={COPY.emptyMessage}
+            actionLabel={COPY.browseAll}
+            onAction={() => router.push({ pathname: '/(customer)/(tabs)/explore', params: { tab: 'restaurants', quick: 'all' } })}
+          />
         ) : (
           <View style={styles.list}>
-            {restaurants.map((r) => (
+            {openRestaurants.map((r) => (
               <RestaurantCard key={r.id} restaurant={r} onPress={() => openRestaurant(r.id)} />
             ))}
-            {all.hasNextPage ? (
-              <Button
-                title={COPY.more}
-                variant="outline"
-                onPress={() => void all.fetchNextPage()}
-                loading={all.isFetchingNextPage}
-              />
-            ) : null}
+            <Button
+              title={COPY.browseAll}
+              variant="outline"
+              onPress={() => router.push({ pathname: '/(customer)/(tabs)/explore', params: { tab: 'restaurants', quick: 'all' } })}
+              testID="home-browse-all"
+            />
           </View>
         )}
       </View>
